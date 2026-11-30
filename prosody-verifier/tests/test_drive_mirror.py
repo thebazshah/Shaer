@@ -508,3 +508,84 @@ def test_a_step_starts_with_the_hardware_report_in_the_cell_and_the_log(tmp_path
     out = capsys.readouterr().out
     assert "training: hardware" in out and "GPU : #0 NVIDIA L4" in out
     assert "hardware for training" in log.read_text() and "NVIDIA L4" in log.read_text()
+
+
+def _fake_checkpoints(run_dir, steps, best=None, max_steps=100):
+    import json
+    run_dir.mkdir(parents=True, exist_ok=True)
+    for step in steps:
+        c = run_dir / f"checkpoint-{step}"
+        c.mkdir()
+        for n in ("optimizer.pt", "scheduler.pt", "adapter_model.safetensors"):
+            (c / n).write_text("x")
+        (c / "trainer_state.json").write_text(json.dumps({"global_step": step, "max_steps": max_steps, "epoch": step / 50,
+                                                          "best_model_checkpoint": f"/content/sft_local/x/checkpoint-{best}" if best else None,
+                                                          "best_metric": 0.5 if best else None}))
+
+
+def test_a_partial_summary_names_the_best_checkpoint_and_never_replaces_a_finished_one(tmp_path):
+    import json
+    run = tmp_path / "run"
+    _fake_checkpoints(run, [40, 47], best=40, max_steps=100)
+    path = sc.write_partial_summary(run)
+    info = json.loads(path.read_text())
+    assert info["partial"] is True and info["train_global_step"] == 47 and info["progress_pct"] == 47.0
+    assert info["best_eval_checkpoint"].endswith("checkpoint-40") and info["latest_checkpoint"].endswith("checkpoint-47")
+    assert not sc._run_finished(run)                                   # a partial summary is not "finished"
+    (run / "run_summary.json").write_text(json.dumps({"train_global_step": 100, "best_eval_checkpoint": "x"}))
+    assert sc._run_finished(run) and sc.write_partial_summary(run) is None
+    assert json.loads((run / "run_summary.json").read_text()).get("partial") is None     # untouched
+
+
+def test_training_stopped_early_writes_its_summary_before_the_final_upload(tmp_path, monkeypatch, capsys):
+    import json
+    monkeypatch.setenv("SHAER_LOCAL_ROOT", str(tmp_path / "local"))
+    cfg = sc.make_config(base_model=sc.YEHIA, drive_base=str(tmp_path / "MyDrive"))
+    order = []
+
+    class Up:
+        def __init__(self, *a, **k): pass
+        def start(self): pass
+        def finish(self):
+            order.append("upload")
+            return True
+    monkeypatch.setattr(sc, "_CheckpointUploader", Up)
+    monkeypatch.setattr(sc, "flush_drive", lambda remount=True: True)
+    monkeypatch.setattr(sc, "code_version", lambda c: "test")
+    monkeypatch.setattr(sc, "_pid_file", lambda c: tmp_path / "pid")
+    _fake_checkpoints(cfg.local_run_dir, [30, 47], best=30)
+
+    def stopped(*a, **k):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(sc, "run", stopped)
+    real = sc.write_partial_summary
+    monkeypatch.setattr(sc, "write_partial_summary", lambda *a, **k: (order.append("summary"), real(*a, **k))[1])
+    with pytest.raises(KeyboardInterrupt):
+        sc._train_foreground(cfg, ["x"], {}, tmp_path / "t.log", True, 1, "mount")
+    assert order == ["summary", "upload"]                                # written first, so the upload carries it
+    assert json.loads((cfg.local_run_dir / "run_summary.json").read_text())["partial"] is True
+    assert "run_summary.json written for the unfinished run: step 47" in capsys.readouterr().out
+
+
+def test_m5_generate_uses_the_best_checkpoint_then_the_latest_and_names_an_unfinished_run(pvc, monkeypatch):
+    import json
+    run = pvc.drive_root.parent / "ckpts" / "prosody_m5_2a"
+    _fake_checkpoints(run, [40, 47], best=40)
+    (pvc.root / "m5").mkdir(parents=True, exist_ok=True)
+    (pvc.root / "m5" / "variants.json").write_text(json.dumps({"2a": {"run_dir": str(run), "data": str(pvc.root / "m5" / "data" / "2a")}}))
+    (pvc.root / "m5" / "data" / "2a").mkdir(parents=True)
+    path, step, partial = pv._m5_checkpoint(pvc, "2a")                     # no run_summary.json yet: written from the checkpoints
+    assert path.name == "checkpoint-40" and step == 40 and partial and (run / "run_summary.json").exists()
+    import shutil
+    shutil.rmtree(run / "checkpoint-40")                                   # the best one is gone: the most recent is used
+    path, step, partial = pv._m5_checkpoint(pvc, "2a")
+    assert path.name == "checkpoint-47" and step == 47 and partial
+    seen = {}
+    monkeypatch.setattr(pv, "_need_env", lambda p: None)
+    monkeypatch.setattr(pv, "_need_gpu", lambda w: None)
+    monkeypatch.setattr(pv, "_resuming_generation", lambda start, out, label, **k: seen.update(out=out, label=label))
+    pv.m5_generate(pvc, "2a")
+    assert seen["out"].parent.name == "m5_2a_partial_s47"                  # never the finished model's file name
+    (run / "run_summary.json").write_text(json.dumps({"train_global_step": 100, "best_eval_checkpoint": str(run / "checkpoint-47")}))
+    pv.m5_generate(pvc, "2a")
+    assert seen["out"].parent.name == "m5_2a"

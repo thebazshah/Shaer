@@ -42,7 +42,7 @@ import time
 
 import shaer_colab as sc
 
-__version__ = "1.6.1"                    # bump on every change of the prosody code (and the notebook's version with it)
+__version__ = "1.7.0"                    # bump on every change of the prosody code (and the notebook's version with it)
 __updated__ = "2026-11-25 UTC"
 NOTEBOOK_REQUIRED = "1.0.0"              # the oldest notebook version whose cells still match this code
 
@@ -1182,19 +1182,41 @@ def m5_train(pv: PVConfig, variant: str, epochs: float | None = None, init_from:
                       eval_batch_size=eval_batch_size)
 
 
-@_phase('m5/variants.json')
-def m5_best_checkpoint(pv: PVConfig, variant: str) -> pathlib.Path:
-    """The best checkpoint (lowest eval loss) of a finished M5 training run."""
+def _m5_checkpoint(pv: PVConfig, variant: str) -> tuple[pathlib.Path, int, bool]:
+    """(checkpoint folder, its step, partial) of a variant's training run. It reads run_summary.json and takes the best
+    checkpoint (lowest eval loss) it names; when that is not available it takes the most recent complete checkpoint. A run that
+    was stopped before it finished (or stopped before this code wrote its summary) gets a partial summary written from the
+    checkpoints on Drive (partial = True)."""
     v = _variant(pv, variant)
     run_dir = pathlib.Path(v.get("run_dir") or "")
     summary = run_dir / "run_summary.json"
+    if not summary.exists() or sc._summary_is_partial(summary):
+        sc.write_partial_summary(run_dir)                  # from the complete checkpoints on Drive, refreshed each time
     if not summary.exists():
-        raise RuntimeError(f"M5 {variant}: training has not finished (no {summary}); run pv.m5_train(pvc, {variant!r})")
-    best = json.loads(summary.read_text()).get("best_eval_checkpoint") or ""
+        raise RuntimeError(f"M5 {variant}: no complete checkpoint in {run_dir}; run pv.m5_train(pvc, {variant!r})")
+    info = json.loads(summary.read_text())
+    partial = bool(info.get("partial"))
+    ckpts = sc.complete_checkpoints(run_dir)
+    best = info.get("best_eval_checkpoint") or ""
     for cand in (pathlib.Path(best), run_dir / pathlib.Path(best).name):
-        if best and cand.is_dir():
-            return cand
-    raise RuntimeError(f"M5 {variant}: the best checkpoint {best!r} is not in {run_dir}")
+        if best and cand.is_dir() and not sc._checkpoint_problem(cand):
+            return cand, int(cand.name.split("-")[-1]), partial
+    if not ckpts:
+        raise RuntimeError(f"M5 {variant}: no complete checkpoint in {run_dir}")
+    step = max(ckpts)
+    print(f"  M5 {variant}: the best checkpoint {pathlib.Path(best).name or '(none recorded)'} is not available; "
+          f"using the most recent one, checkpoint-{step}", flush=True)
+    return ckpts[step], step, partial
+
+
+@_phase('m5/variants.json')
+def m5_best_checkpoint(pv: PVConfig, variant: str) -> pathlib.Path:
+    """The best checkpoint (lowest eval loss) of an M5 training run, or its most recent one when the best is not available.
+    Works for a run that was stopped before the end too (then run_summary.json says "partial")."""
+    path, step, partial = _m5_checkpoint(pv, variant)
+    if partial:
+        print(f"  ⚠ M5 {variant}: training did not finish; using {path.name} of an unfinished run")
+    return path
 
 
 @_phase('m5/variants.json')
@@ -1206,8 +1228,13 @@ def m5_generate(pv: PVConfig, system: str, split: str = "test", subset: int = 0)
     if system == "grpo_v2":
         name, data, adapter = "grpo_v2", M5_SOURCE, ["--adapter-repo", GRPO_ADAPTER[0], "--adapter-subfolder", GRPO_ADAPTER[1]]
     else:
-        name, data = f"m5_{system}", _variant(pv, system)["data"]
-        adapter = ["--adapter-path", m5_best_checkpoint(pv, system)]
+        data = _variant(pv, system)["data"]
+        ckpt, step, partial = _m5_checkpoint(pv, system)
+        # an unfinished run gets its own system name (with the checkpoint's step), so its poems are never taken for the finished
+        # model's: generation resumes from the poems already in the file
+        name = f"m5_{system}_partial_s{step}" if partial else f"m5_{system}"
+        print(f"M5 {system}: {'UNFINISHED run, ' if partial else ''}adapter {ckpt}" + (f" -> system name {name}" if partial else ""))
+        adapter = ["--adapter-path", ckpt]
     _need(pv, m5_dir(pv) / split)                # resume from the poems already on Drive
     out = m5_dir(pv) / split / "runs" / name / "generations.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)

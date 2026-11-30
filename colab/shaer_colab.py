@@ -23,7 +23,7 @@ from __future__ import annotations
 # (section 2 prints the code version, so you can see which code runs).
 # NOTEBOOK_REQUIRED: the oldest reproduce_shaer_a100.ipynb whose cells work with this code; raise it only when cells change
 # in a way older copies cannot handle. Below it, section 2 says to reopen the notebook.
-__version__ = "1.16.4"
+__version__ = "1.17.0"
 __updated__ = "2026-11-25 UTC"
 NOTEBOOK_REQUIRED = "1.16.0"
 
@@ -666,8 +666,8 @@ def run_generation(cfg: Config, step: str, extra_args: list | None = None) -> No
         adapter_args, what = ["--no-adapter"], f"the untuned {cfg.base_model}"
     elif step == "e3":
         summary = cfg.run_dir / "run_summary.json"
-        if not summary.exists():
-            raise RuntimeError("training has not finished (no run_summary.json yet): run the training steps first")
+        if not summary.exists() or _summary_is_partial(summary):
+            raise RuntimeError("training has not finished (no complete run_summary.json yet): run the training steps first")
         best = json.loads(summary.read_text())["best_eval_checkpoint"]
         if best and not pathlib.Path(best).is_dir():         # recorded on the VM's local disk in an earlier session
             for base in (cfg.local_run_dir, cfg.run_dir):
@@ -878,12 +878,12 @@ def start_training(cfg: Config, gradient_checkpointing: bool = True, save_steps:
         print("training is already running (pid %s), e.g. a background run started earlier. Follow it with sc.watch_training(cfg), "
               "or stop it with sc.stop_training(cfg) and run this cell again to train here in the foreground." % _training_pid(cfg))
         return
-    if (cfg.run_dir / "run_summary.json").exists():
+    if _run_finished(cfg.run_dir):
         print(f"run '{cfg.run_name}' already finished (run_summary.json exists): go to the generation step. "
               "Use a new RUN_NAME to train again.")
         return
     _require_drive(cfg.drive_root)              # unmounted, the run would see no checkpoint and start at step 0 on local disk
-    if not background and not _training_pid(cfg) and not (cfg.run_dir / "run_summary.json").exists():
+    if not background and not _training_pid(cfg) and not _run_finished(cfg.run_dir):
         _restore_from_drive(cfg)                 # the newest complete checkpoint (and the best one) onto this VM's disk
     complete = [s for base in (cfg.run_dir, cfg.local_run_dir) for s, _, p in _checkpoints(cfg, base) if not p]
     logged = _last_logged_step(cfg)
@@ -1286,7 +1286,7 @@ def upload_checkpoints(cfg: Config) -> bool:
 def release_runtime(cfg: Config, only_if_finished: bool = True) -> None:
     """End this Colab session (runtime.unassign) safely: only when training finished (unless only_if_finished=False) and
     after the newest checkpoint on this VM is on Drive and Drive is flushed. Otherwise it says why and keeps the session."""
-    finished = (cfg.run_dir / "run_summary.json").exists() or (cfg.local_run_dir / "run_summary.json").exists()
+    finished = _run_finished(cfg.run_dir, cfg.local_run_dir)
     if only_if_finished and not finished:
         print("■ NOT releasing the runtime: training has not finished (no run_summary.json). Run 7b to continue, or "
               "sc.release_runtime(cfg, only_if_finished=False) to end the session anyway (checkpoints are uploaded first).")
@@ -1424,6 +1424,16 @@ def _train_foreground(cfg: Config, cmd: list, env: dict, log: pathlib.Path, auto
         stopped = False
     finally:
         _pid_file(cfg).unlink(missing_ok=True)
+        try:                                     # stopped or failed before the end: say where the best checkpoint is
+            written = write_partial_summary(cfg.run_dir, cfg.local_run_dir, cfg.local_run_dir)
+            if written:
+                info = json.loads(written.read_text(encoding="utf-8"))
+                print(f"  run_summary.json written for the unfinished run: step {info['train_global_step']}"
+                      + (f" of {info['max_steps']} ({info['progress_pct']}%)" if info.get("max_steps") else "")
+                      + f", best checkpoint {pathlib.Path(info['best_eval_checkpoint']).name or 'none'}"
+                      f", latest {pathlib.Path(info['latest_checkpoint']).name}", flush=True)
+        except Exception as exc:                 # never let this hide the stop itself
+            print(f"  (could not write run_summary.json for the unfinished run: {exc.__class__.__name__}: {exc})", flush=True)
         uploaded = uploader.finish()             # stopped, finished or failed: the newest checkpoint onto Drive
         flush_drive()                            # and whatever went through the mount (log, data cache, a fallback copy)
     if stopped:
@@ -1431,7 +1441,7 @@ def _train_foreground(cfg: Config, cmd: list, env: dict, log: pathlib.Path, auto
               ", but its newest checkpoint is NOT on Drive (see above).")
               + " Run all stops here, so no later cell runs. Run this cell again to resume.", flush=True)
         raise KeyboardInterrupt                  # so Runtime > Run all does not go on to the cells after 7b
-    finished = (cfg.run_dir / "run_summary.json").exists() or (cfg.local_run_dir / "run_summary.json").exists()
+    finished = _run_finished(cfg.run_dir, cfg.local_run_dir)
     print("✔ training finished: run the generation step (7c)" if finished
           else "training process exited", flush=True)
     _finish(t0, "training")
@@ -1524,6 +1534,69 @@ def _render_training(info: dict, alive: bool, finished: bool, gpu: tuple | None,
 
 
 _CKPT_FILES = ("trainer_state.json", "optimizer.pt", "scheduler.pt")
+
+
+def _summary_is_partial(path: pathlib.Path) -> bool:
+    """A run_summary.json written by write_partial_summary (training stopped before it was complete) says "partial": true."""
+    try:
+        return bool(json.loads(pathlib.Path(path).read_text(encoding="utf-8")).get("partial"))
+    except (OSError, ValueError, AttributeError):
+        return True                                  # unreadable: do not call the run finished
+
+
+def _run_finished(*dirs: pathlib.Path) -> bool:
+    """True when a folder holds the run_summary.json of a COMPLETED run (not the partial one of a stopped run)."""
+    return any((d / "run_summary.json").exists() and not _summary_is_partial(d / "run_summary.json") for d in dirs)
+
+
+def complete_checkpoints(*bases: pathlib.Path) -> dict[int, pathlib.Path]:
+    """{step: folder} of the complete checkpoints in these run folders (the first folder wins when a step is in several)."""
+    found: dict[int, pathlib.Path] = {}
+    for base in bases:
+        if base and pathlib.Path(base).is_dir():
+            for step, path, problem in _checkpoints(None, pathlib.Path(base)):
+                if not problem:
+                    found.setdefault(step, path)
+    return found
+
+
+def write_partial_summary(run_dir: pathlib.Path, local_dir: pathlib.Path | None = None, out_dir: pathlib.Path | None = None):
+    """Write run_summary.json for a run that was stopped (or crashed) before it finished, so that later steps can find its best
+    checkpoint: {"partial": true, "completed": false, "train_global_step", "max_steps", "best_eval_checkpoint" (the lowest eval
+    loss among the checkpoints that exist, "" when it is gone), "latest_checkpoint", ...}. It never replaces the summary of a
+    completed run. A partial one is rewritten with the newest state. Returns the path, or None when nothing was written."""
+    run_dir = pathlib.Path(run_dir)
+    out_dir = pathlib.Path(out_dir or local_dir or run_dir)
+    if _run_finished(*[d for d in (run_dir, local_dir, out_dir) if d]):
+        return None
+    ckpts = complete_checkpoints(*[d for d in (local_dir, run_dir) if d])
+    if not ckpts:
+        return None
+    latest = max(ckpts)
+    try:
+        state = json.loads((ckpts[latest] / "trainer_state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+    best_ref = state.get("best_model_checkpoint") or ""
+    m = re.search(r"checkpoint-(\d+)$", str(best_ref))
+    best_path = ckpts.get(int(m.group(1))) if m else None
+    max_steps = state.get("max_steps")
+    summary = {
+        "partial": True, "completed": False, "train_global_step": int(state.get("global_step") or latest),
+        "max_steps": max_steps, "epoch": state.get("epoch"),
+        "progress_pct": round(100 * int(state.get("global_step") or latest) / max_steps, 1) if max_steps else None,
+        "best_eval_loss": state.get("best_metric"), "best_eval_checkpoint": str(best_path) if best_path else "",
+        "best_eval_checkpoint_step": int(m.group(1)) if m and best_path else None,
+        "latest_checkpoint": str(ckpts[latest]), "latest_checkpoint_step": latest,
+        "note": "training stopped before it finished; written by shaer_colab.write_partial_summary",
+        "written_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()) + " UTC",
+    }
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "run_summary.json"
+    tmp = target.with_name("run_summary.json.tmp")
+    tmp.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(target)
+    return target
 
 
 def _checkpoint_problem(path: pathlib.Path) -> str | None:
@@ -1637,7 +1710,7 @@ def flush_drive(remount: bool = True) -> bool:
 def training_status(cfg: Config) -> None:
     """One-shot status: running or not, progress bar, loss, ETA, GPU, last log line, checkpoints."""
     info, alive = _training_progress(cfg), _training_pid(cfg) is not None
-    print(_render_training(info, alive, (cfg.run_dir / "run_summary.json").exists(), _gpu_stats()))
+    print(_render_training(info, alive, _run_finished(cfg.run_dir), _gpu_stats()))
     print("  checkpoints:", sorted(p.name for p in cfg.run_dir.glob("checkpoint-*")) if cfg.run_dir.exists() else "none yet")
 
 
@@ -1659,7 +1732,7 @@ def watch_training(cfg: Config, every: int = 20, auto_restart: bool = False, max
         while True:
             pid = _training_pid(cfg)
             info, alive = _training_progress(cfg), pid is not None
-            finished, gpu = (cfg.run_dir / "run_summary.json").exists(), _gpu_stats()
+            finished, gpu = _run_finished(cfg.run_dir), _gpu_stats()
             now, cpu = time.time(), (_cpu_seconds(pid) if pid else None)
             cpu_share = None
             if pid is not None and pid == cpu_pid and cpu is not None and last_cpu is not None:
