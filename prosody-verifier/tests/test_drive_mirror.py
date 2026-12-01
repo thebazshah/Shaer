@@ -589,3 +589,21 @@ def test_m5_generate_uses_the_best_checkpoint_then_the_latest_and_names_an_unfin
     (run / "run_summary.json").write_text(json.dumps({"train_global_step": 100, "best_eval_checkpoint": str(run / "checkpoint-47")}))
     pv.m5_generate(pvc, "2a")
     assert seen["out"].parent.name == "m5_2a"
+
+
+def test_a_new_bar_with_the_same_description_does_not_inherit_the_old_bars_start(monkeypatch):
+    """Your log: an earlier bar without a description ran for ~27 minutes; then the training bar (also 'progress') started at 0
+    with 26 s steps. The ETA used the old bar's start and showed 191 s/it (149 h) instead of 26 s/it."""
+    import re
+    clock = [1000.0]
+    monkeypatch.setattr(sc.time, "time", lambda: clock[0])
+    bars = sc._Bars()
+    for k in range(0, 101, 10):                         # an earlier bar of the same name: 0..100 over 27 minutes
+        bars._measured("progress", float(k), 100.0, clock[0])
+        clock[0] += 165
+    out = ""
+    for step in range(0, 23):                           # the training bar: steps every 26 s
+        out = bars._measured("progress", float(step), 2820.0, clock[0])
+        clock[0] += 26
+    speed = float(re.search(r"\(([\d.]+) s/it\)", out).group(1))
+    assert 24 < speed < 28, out

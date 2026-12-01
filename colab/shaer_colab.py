@@ -23,7 +23,7 @@ from __future__ import annotations
 # (section 2 prints the code version, so you can see which code runs).
 # NOTEBOOK_REQUIRED: the oldest reproduce_shaer_a100.ipynb whose cells work with this code; raise it only when cells change
 # in a way older copies cannot handle. Below it, section 2 says to reopen the notebook.
-__version__ = "1.17.0"
+__version__ = "1.17.1"
 __updated__ = "2026-11-25 UTC"
 NOTEBOOK_REQUIRED = "1.16.0"
 
@@ -337,6 +337,8 @@ class _Bars:
         samples = self.samples.setdefault(desc, collections.deque(maxlen=40))
         if samples and n < samples[-1][1]:
             samples.clear()                         # a new bar that reuses the description
+            self.first.pop(desc, None)              # ... and its start is not the start of the old bar (the average must not
+                                                    # include the minutes before this bar began)
         if not samples or n > samples[-1][1]:
             samples.append((now, n))
         rates = [(b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(samples, list(samples)[1:]) if b[0] > a[0]]
