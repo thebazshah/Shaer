@@ -730,10 +730,19 @@ let n = 0;
 
 // ================================================================== 32 closing
 {
-  const s = dark("To close: Shaer's published meter metric is faithful to its released poems but measures something weaker than metrical correctness. A rule-based verifier shows that fewer than one released poem in ten is fully correct, and long poems almost never are. Used while the model writes, the verifier raises strict validity from 16 to 67 percent at half the tokens of best-of-4. Training on the rhyme letter makes the model follow the requested rhyme, but the run is still partial. Thank you; questions.", "Close");
-  s.addText("A classifier asks which meter is closest.", { x: 0.7, y: 1.3, w: 8.6, h: 0.7, fontFace: HF, fontSize: 28, color: WHITE, margin: 0, isTextBox: true, objectName: "Title" });
-  s.addText("A verifier asks whether every half-line, rhyme and length is right, says where it is not, and can guide the model: 16% to 67% valid.", { x: 0.7, y: 2.2, w: 8.4, h: 1.2, fontFace: HF, fontSize: 24, color: GOLD, margin: 0, isTextBox: true });
-  s.addText("Questions", { x: 0.7, y: 4.5, w: 4, h: 0.5, fontFace: BF, fontSize: 18, color: "CADCE3", margin: 0, isTextBox: true });
+  const s = dark("To close: Shaer's published meter metric is faithful to its released poems but measures something weaker than metrical correctness. A rule-based verifier shows that fewer than one released poem in ten is fully correct, and long poems almost never are. The strictly valid share is 9.0 percent for the released poems, 5.2 and 5.3 percent for the poems our regeneration and our re-training produce, 5.6 percent for one sample in the study's own setting, and 16.2 percent for best-of-4. Used while the model writes, the verifier raises it to 67.3 percent, with the same model and half the tokens of best-of-4. This is formal validity, meter, rhyme and length, measured by our verifier; it says nothing yet about poetic quality, and on Shaer's own BiLSTM metric the search, at 91.8 percent base-meter accuracy, is below the released poems at 95.2 and above our regenerated ones at about 79 to 80. Training on the rhyme letter makes the model follow the requested rhyme, 80 against 36 percent, but that run is still partial. Thank you; questions.", "Close");
+  s.addText("A classifier asks which meter is closest.", { x: 0.7, y: 0.55, w: 8.6, h: 0.7, fontFace: HF, fontSize: 28, color: WHITE, margin: 0, isTextBox: true, objectName: "Title" });
+  s.addText("A verifier asks whether every half-line, rhyme and length is right, says where it is not, and can guide the model.", { x: 0.7, y: 1.35, w: 8.6, h: 0.9, fontFace: HF, fontSize: 20, color: GOLD, margin: 0, isTextBox: true });
+  const cards = [["9.0%", "Shaer released poems (E0)", MUTED], ["5.2% / 5.3%", "Shaer adapter and our re-training (E1, E3)", MUTED], ["16.2%", "Best-of-4 samples, same model", MUTED], ["67.3%", "Verifier-guided search, same model, half the tokens", GOLD]];
+  cards.forEach((c, i) => {
+    const x = 0.7 + i * 2.17;
+    s.addShape(pres.ShapeType.roundRect, { x, y: 2.55, w: 2.0, h: 1.55, fill: { color: i === 3 ? "1B3F57" : "163247" }, line: { color: i === 3 ? GOLD : "2C4D63", width: i === 3 ? 2 : 1 }, rectRadius: 0.08, objectName: "Card" });
+    s.addText(c[0], { x: x + 0.05, y: 2.65, w: 1.9, h: 0.65, fontFace: HF, fontSize: i === 1 ? 22 : 30, bold: true, color: i === 3 ? GOLD : WHITE, align: "center", valign: "middle", margin: 0, isTextBox: true });
+    s.addText(c[1], { x: x + 0.1, y: 3.35, w: 1.8, h: 0.7, fontFace: BF, fontSize: 12, color: "CADCE3", align: "center", valign: "top", margin: 0, isTextBox: true });
+    if (i < 3) s.addShape(pres.ShapeType.line, { x: x + 2.0, y: 3.33, w: 0.17, h: 0, line: { color: "CADCE3", width: 1.5, endArrowType: "triangle" }, objectName: "Arrow" });
+  });
+  s.addText("Strictly valid poems on the 3,481 test prompts: meter, rhyme and length all correct (our verifier, letters mode). Formal validity only, not poetic quality.", { x: 0.7, y: 4.3, w: 8.6, h: 0.5, fontFace: BF, fontSize: 12, color: "CADCE3", margin: 0, isTextBox: true });
+  s.addText("Questions", { x: 0.7, y: 4.9, w: 4, h: 0.4, fontFace: BF, fontSize: 16, color: "CADCE3", margin: 0, isTextBox: true });
 }
 
 const OUT = process.argv[2] || "Verifier_Guided_Arabic_Poetry.pptx";
