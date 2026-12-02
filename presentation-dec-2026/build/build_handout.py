@@ -402,6 +402,19 @@ H.append(f"""
 </div></div>
 <p><b>Checkpointing.</b> Written to the VM's disk, uploaded to Google Drive through the Drive API and verified by MD5; a resume checkpoint every 10 minutes and every 200 steps; only the latest and the best are kept; a stopped or crashed run writes a partial <code>run_summary.json</code>, so generation can use the best (else the most recent) checkpoint of an unfinished run, stored under a separate system name.</p>
 <p><b>Evaluation.</b> One ordinary sample per test prompt (no search, no selection), paired against E3 (the same recipe without the rhyme field), scored as in M3. <b>Decision rule (fixed in advance):</b> go on to 2c only if 2a's strict validity or rhyme pass rate beats the baseline with a 95% interval above 0 and quality is not worse (distinct-2 within 3 points, repeated hemistichs at most 1 point higher, copied lines at most twice the baseline's).</p>
+<h3>Training of 2a so far (metrics.jsonl and run summaries on Drive)</h3>
+<div class="two"><div>
+{lines("Variant 2a: loss by step", ['200', '400', '600', '800', '1000', '1200', '1400', '1600', '1800', '2000', '2200', '2400', '2600', '2800', '3000'],
+       [("training loss", [2.468, 2.266, 2.159, 2.03, 1.964, 1.904, 1.826, 1.786, 1.702, 1.617, 1.566, 1.513, 1.466, 1.396, 1.359]), ("evaluation loss", [2.4532, 2.4107, 2.3858, 2.3749, 2.3805, 2.3622, 2.3527, 2.3435, 2.3501, 2.334, 2.3423, 2.3349, 2.3234, 2.2955, 2.3006])], 1.2, 2.6, [GOLD, TEAL], w=330, h=150, labels_every=2)}
+</div><div>
+{table([["Item", "Variant 2a"],
+  ["Recipe", "QLoRA r=64, LR 8e-5 cosine, 16 sequences per step, 2 epochs = 4,328 steps (34,631 packed sequences of 1,024 tokens per epoch)"],
+  ["Stopped at 47%", "step 2,046; best eval loss 2.3340 at step 2000 (the tested checkpoint)"],
+  ["Latest", "step 3,184 (73.6%); best eval loss 2.2955 at step 2800"],
+  ["Eval loss", "3.057 at step 0, 2.453 at step 200, 2.334 at step 2000 (E3 best: 2.3205)"],
+  ["Probe, 26 prompts", "BiLSTM meter score 0.41 to 0.63, count adherence 0.95 to 1.0 (steps 2200 to 3000); too small to read much from"],
+  ["Pace", "about 26.5 s per step; one evaluation about 21 min every 200 steps; 7 sessions"]], ["26%", "74%"])}
+</div></div>
 <h3>M5 results so far (m5_report.md on Drive): 2a at step 2000 (about 47% of training), 3,481 test prompts, one sample each</h3>
 <div class="two"><div>
 {bars("Rawī as requested (%)", ["E1", "E3", "2a (s2000)"], [37.2, 35.9, 80.4], vmax=100, w=240, h=140)}
@@ -418,9 +431,9 @@ H.append(f"""
 <ul>
 <li><b>The rhyme-letter control works.</b> Naming the rawī moves the share of poems with the requested letter from 35.9% (E3) to 80.4%. The rhyme check rises by 5.9 points, less than the letter itself, because the vowel, ridf and taʾsīs checks still apply. By length, the rhyme pass rate rises from 54.6 to 63.4% (1-3 bayts) and from 16.3 to 23.5% (7-10 bayts), with no gain at 11-20 bayts (9.4 to 8.4%).</li>
 <li><b>Validity does not move</b> (5.6% vs 5.3%), as expected: 2a does not target meter or length. E1 and E3 are again indistinguishable (strict -0.1 [-1.0, 0.8], McNemar p = 0.9).</li>
-<li><b>The cost is diversity.</b> Distinct-2 falls and repeated hemistichs double. By the decision rule fixed in advance (quality within 3 points of distinct-2 and at most 1 point more repeated hemistichs) this partial 2a would <b>not</b> go on to 2c; the run is unfinished (47% of the 4,236 steps, with the learning rate still at about 55% of its peak), so this is a partial result. Three test prompts have no rawī label.</li>
+<li><b>The cost is diversity.</b> Distinct-2 falls and repeated hemistichs double. By the decision rule fixed in advance (quality within 3 points of distinct-2 and at most 1 point more repeated hemistichs) this partial 2a would <b>not</b> go on to 2c; the run is unfinished (the tested checkpoint is step 2000 of 4,328, 46%, with the learning rate still at about 57% of its peak), so this is a partial result. Three test prompts have no rawī label.</li>
 </ul>
-<div class="pend"><span class="tag impl">status</span> 2a is partial (step 2000 of 4,236); the finished 2a and 2c are pending. Cost (A100): 12 to 20 h per training run, a test generation about 1.5 h; an L4 is several times slower.</div>
+<div class="pend"><span class="tag impl">status</span> 2a is partial (tested at step 2000 of 4,328; training stopped at step 2,046, later resumed to step 3,184); the finished 2a and 2c are pending. Cost (A100): 12 to 20 h per training run, a test generation about 1.5 h; an L4 is several times slower.</div>
 
 <h2>9. Engineering: making long Colab runs safe</h2>
 <p>Several steps take many hours on Colab, where a disconnection loses work and Drive's mount uploads lazily. Measures added after real losses of work:</p>

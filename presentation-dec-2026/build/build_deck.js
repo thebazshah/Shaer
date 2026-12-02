@@ -401,7 +401,7 @@ let n = 0;
   box(s, 0.5, 4.15, 4.5, 0.62, "", { fill: INK, round: true });
   text(s, "The only change to the data, one added line:", 0.65, 4.18, 4.2, 0.25, { size: 10, color: "CADCE3" });
   text(s, "حرف الروي: ر", 0.65, 4.42, 4.2, 0.32, { size: 16, color: GOLD, font: AR, align: "right", rtl: true });
-  text(s, "Same model, same recipe, same 4,236 steps: only the training data changes", 0.5, 4.88, 9, 0.25, { size: 11, color: MUTED });
+  text(s, "Same model and recipe, 2 epochs: only the training data changes", 0.5, 4.88, 9, 0.25, { size: 11, color: MUTED });
 }
 
 // ================================================================== 13 M0
@@ -690,9 +690,26 @@ let n = 0;
   text(s, "Checkpoint every 10 minutes and every 200 steps; the best one is kept by evaluation loss.", 5.1, 4.2, 4.4, 0.7, { size: 12, color: MUTED });
 }
 
+// ================================================================== 26b M5 training of 2a
+{
+  const s = content("M5: training of variant 2a so far", "This is the training of variant 2a, from the metrics file on Drive. The training set has 34,631 packed sequences of 1,024 tokens per epoch, 16 sequences per step, 2 epochs, so 4,328 steps; this is more than the 4,236 of E3 because the added rhyme line makes the prompts longer. The evaluation loss, on the 3,481 evaluation poems and counting only the poem tokens, falls from 3.057 before training to 2.453 after 200 steps and 2.334 at step 2000, which is the checkpoint used for the test poems on the next slide. The training was stopped at step 2,046, 47.3 percent, and resumed on 1 December; the latest summary is step 3,184, 73.6 percent, with the best evaluation loss 2.2955 at step 2800. For reference, E3 had its best evaluation loss, 2.3205, at step 2400, and 2a has already passed it, although the prompts are not identical. The training loss is the average of the logged values in each 200 steps; it falls much faster than the evaluation loss, which is normal, and from step 2,164 the model sees the training poems a second time. The probe, 26 prompts generated at each save step and scored by the BiLSTM, gives a meter score between 0.41 and 0.63 with a count adherence of 0.95 to 1.0, but it is too small to read much from. The pace is about 26.5 seconds per step, and an evaluation takes about 21 minutes every 200 steps. The run was started seven times, because the Colab sessions were interrupted and resumed from checkpoints.", "M5");
+  const C = ["200", "400", "600", "800", "1000", "1200", "1400", "1600", "1800", "2000", "2200", "2400", "2600", "2800", "3000"];
+  s.addChart(pres.charts.LINE, [
+    { name: "Training loss (mean per 200 steps)", labels: C, values: [2.468, 2.266, 2.159, 2.03, 1.964, 1.904, 1.826, 1.786, 1.702, 1.617, 1.566, 1.513, 1.466, 1.396, 1.359] },
+    { name: "Evaluation loss", labels: C, values: [2.4532, 2.4107, 2.3858, 2.3749, 2.3805, 2.3622, 2.3527, 2.3435, 2.3501, 2.334, 2.3423, 2.3349, 2.3234, 2.2955, 2.3006] },
+  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 5.5, h: 3.9, chartColors: [GOLD, TEAL], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 5, valAxisMinVal: 1.2, valAxisMaxVal: 2.6, valAxisLabelFormatCode: "0.0", showLegend: true, legendPos: "b", showTitle: true, title: "Variant 2a: loss by training step (E3 best eval loss: 2.32)", catAxisLabelFontSize: 9 }));
+  table(s, [["", "Variant 2a"],
+    ["Recipe", "QLoRA r=64, LR 8e-5 cosine, 16 sequences per step, 2 epochs = 4,328 steps"],
+    ["Stopped at 47%", "step 2,046; best eval loss 2.3340 at step 2000 (the tested checkpoint)"],
+    ["Latest", "step 3,184 (73.6%); best eval loss 2.2955 at step 2800"],
+    ["Eval loss", "3.057 at step 0, 2.453 at 200, 2.334 at 2000"],
+    ["Probe (26 prompts)", "BiLSTM meter score 0.41 to 0.63, count adherence 0.95 to 1.0 (steps 2200 to 3000)"],
+    ["Pace", "about 26.5 s per step; 21 min per evaluation; 7 sessions"]], 6.1, 1.2, 3.4, [1.1, 2.3], { size: 10, rowH: 0.5, align: "left" });
+}
+
 // ================================================================== 27 M5 results (partial 2a)
 {
-  const s = content("M5 result so far: 2a at about 47% of training", "These are the results of variant 2a, evaluated on a checkpoint at step 2000, about 47 percent of the 4,236 steps, so the training is incomplete. The comparison is against E3, the same recipe without the rhyme field, on the same 3,481 test prompts with one sample each. The rhyme letter that is named in the prompt is followed: the share of poems with the requested rawi goes from 35.9 to 80.4 percent, a gain of 44.5 points with an interval from 42.5 to 46.3. The rhyme pass rate goes up by 5.9 points, from 37.5 to 43.4. Strict validity does not change: 5.6 against 5.3, difference 0.3 with an interval that includes zero, and the meter is slightly lower, as expected since meter is not targeted. The quality measures got worse than the bounds fixed in advance: distinct-2 fell by 5.3 points against a bound of 3 and repeated half-lines rose by 1.75 points against a bound of 1. By the decision rule fixed in advance, this partial 2a would not go on to 2c, but the training is incomplete, so this is a partial result.", "M5");
+  const s = content("M5 result so far: 2a at about 47% of training", "These are the results of variant 2a, evaluated on a checkpoint at step 2000, about 46 percent of the 4,328 steps, so the training is incomplete. The comparison is against E3, the same recipe without the rhyme field, on the same 3,481 test prompts with one sample each. The rhyme letter that is named in the prompt is followed: the share of poems with the requested rawi goes from 35.9 to 80.4 percent, a gain of 44.5 points with an interval from 42.5 to 46.3. The rhyme pass rate goes up by 5.9 points, from 37.5 to 43.4. Strict validity does not change: 5.6 against 5.3, difference 0.3 with an interval that includes zero, and the meter is slightly lower, as expected since meter is not targeted. The quality measures got worse than the bounds fixed in advance: distinct-2 fell by 5.3 points against a bound of 3 and repeated half-lines rose by 1.75 points against a bound of 1. By the decision rule fixed in advance, this partial 2a would not go on to 2c, but the training is incomplete, so this is a partial result.", "M5");
   s.addChart(pres.charts.BAR, [
     { name: "E1 released", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [37.2, 36.3, 5.2] },
     { name: "E3 re-trained", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [35.9, 37.5, 5.3] },
@@ -712,7 +729,7 @@ let n = 0;
     box(s, x + 0.15, y + 0.12, 2.6, 0.36, c[0], { fill: c[1], line: c[1], color: WHITE, bold: true, size: 12, round: true });
     text(s, c[2], x + 0.15, y + 0.6, 4.1, 0.9, { size: 13 });
   });
-  box(s, 0.5, 4.65, 9, 0.4, "Status: 2a stopped at step 2000 of 4,236. The finished 2a and 2c are pending.", { fill: INK, color: WHITE, size: 13, round: true });
+  box(s, 0.5, 4.65, 9, 0.4, "Test poems: checkpoint at step 2000 (46% of 4,328 steps). Training was stopped at step 2,046 (47%); the finished 2a and 2c are pending.", { fill: INK, color: WHITE, size: 13, round: true });
 }
 
 // ================================================================== 29 reliability
