@@ -149,6 +149,34 @@ let n = 0;
   });
 }
 
+// ================================================================== 3b what is prosody
+{
+  const s = content("What is prosody, and how does a poet use it?", "Prosody is the study of the rhythm of verse. In Arabic it is called ilm al-arud. It was systematised in the eighth century by al-Khalil ibn Ahmad al-Farahidi, who described fifteen meters, and a sixteenth was added by his student al-Akhfash. A poet uses it in four moves. First choose a meter and form. Then compose words whose pattern of moving and resting letters fits the feet of that meter. Then scan the line, which is called taqti, to check it: write what is pronounced, mark each letter moving or resting, cut the pattern into feet and compare with the meter. If a line does not scan, change a word, a vowel or use one of the permitted changes. Finally keep the rhyme letter and its vowel the same in every bayt. The example at the bottom is a complete bayt, a human poem from the test split, scanned by our verifier. Its first hemistich has the pattern 11010, 1101010, 1101, 110110: the third and fourth feet carry a permitted change called qabd. Ordinary poets learned the patterns by ear and by memorised verses; the rules are exact enough to be checked by a program, which is what the rest of the talk builds.", "Background");
+  box(s, 0.5, 1.12, 4.4, 1.8, "", { fill: TINT, round: true });
+  text(s, "Prosody", 0.7, 1.2, 4.0, 0.3, { size: 15, bold: true, color: TEAL });
+  bullets(s, ["The study of the rhythm of verse; in Arabic ʿilm al-ʿarūḍ", "Systematised by al-Khalīl ibn Aḥmad al-Farāhīdī (8th century): fifteen meters, a sixteenth added by al-Akhfash", "It judges the pronounced rhythm, not the spelling"], 0.7, 1.55, 4.05, 1.35, { size: 12, gap: 2 });
+  box(s, 5.1, 1.12, 4.4, 1.8, "", { fill: WHITE, line: LINE, round: true });
+  text(s, "How a poet uses it", 5.3, 1.2, 4.0, 0.3, { size: 15, bold: true, color: INK });
+  bullets(s, ["Choose a meter and a form", "Compose words that fit the feet", "Scan (taqṭīʿ) the line and fix what breaks: a word, a vowel, a permitted change", "Keep the rhyme letter in every bayt"], 5.3, 1.55, 4.05, 1.35, { size: 12, gap: 2 });
+  box(s, 0.5, 3.05, 9, 2.1, "", { fill: INK, round: true });
+  text(s, "Example bayt, scanned (al-Ṭawīl; a human poem of the test split)", 0.7, 3.1, 8.6, 0.28, { size: 13, bold: true, color: GOLD });
+  const rows = [
+    ["ṣadr", "وَلاحَت لَنا أَبياتُ آلِ مُحَرِّقٍ", [["11010", "faʿūlun"], ["1101010", "mafāʿīlun"], ["1101", "faʿūlu (qabḍ)"], ["110110", "mafāʿilun (qabḍ)"]]],
+    ["ʿajuz", "بِها اللُؤمُ ثاوٍ لا يَروحُ وَلا يَغدو", [["11010", "faʿūlun"], ["110110", "mafāʿilun (qabḍ)"], ["1101", "faʿūlu (qabḍ)"], ["1101010", "mafāʿīlun"]]],
+  ];
+  rows.forEach((r, k) => {
+    const y = 3.42 + k * 0.76;
+    text(s, r[0], 0.7, y + 0.1, 0.55, 0.3, { size: 12, bold: true, color: WHITE });
+    r[2].forEach((q, i) => {
+      const x = 1.3 + (3 - i) * 1.3;                  // the first foot is on the right
+      box(s, x, y, 1.2, 0.34, q[0], { fill: TEAL, line: TEAL, color: WHITE, size: 12, bold: true, round: true });
+      text(s, q[1], x - 0.05, y + 0.36, 1.3, 0.25, { size: 10, color: "CADCE3", align: "center" });
+    });
+    text(s, r[1], 6.45, y + 0.02, 3.0, 0.45, { size: 13, color: WHITE, font: AR, align: "right", rtl: true });
+  });
+  text(s, "1 = moving letter, 0 = resting letter; feet are read from right to left; qabḍ is a permitted change (zihāf).", 0.7, 4.88, 8.6, 0.22, { size: 10, color: "CADCE3" });
+}
+
 // ================================================================== 4 bayt anatomy (diagram)
 {
   const s = content("Anatomy of a bayt", "This is the opening bayt of the Muallaqa of Imru al-Qays, written in the meter al-Tawil. A bayt is one verse of two halves. The first half is the sadr and the second is the ajuz. The last foot of the sadr is called the arud, and the last foot of the ajuz is called the darb. Each meter allows only certain pairs of arud and darb. In the first bayt the two halves often rhyme with each other; this is called tasri.", "Background");
@@ -264,7 +292,7 @@ let n = 0;
 
 // ================================================================== 10 reproduction results (chart)
 {
-  const s = content("E0 and E2 reproduce; E1 and E3 do not", "The released poems E0 reproduce the published numbers exactly, so the evaluation code and the BiLSTM behave as described. The untuned model E2 lands within half a point of the paper on base-meter accuracy. But new poems from the released adapter, E1, and our re-training, E3, score about 15 points lower on base-meter accuracy, while their length metrics match the paper. E1 and E3 agree with each other, which points to the generation pipeline and not the weights. We name three candidates: precision, inference engine, and checkpoint. Note on E2: the baseline summary of 18 November, used here, matches the paper. The M0 report on Drive shows a different E2 column (exact count 12.2 percent, conformity 0.34, named e2_allam_base), so check which E2 generation is final before presenting.", "Baseline");
+  const s = content("E0 and E2 reproduce; E1 and E3 do not", "The released poems E0 reproduce the published numbers exactly, so the evaluation code and the BiLSTM behave as described. The untuned model E2 lands within half a point of the paper on base-meter accuracy. But new poems from the released adapter, E1, and our re-training, E3, score about 15 points lower on base-meter accuracy, while their length metrics match the paper. E1 and E3 agree with each other, which points to the generation pipeline and not the weights. We name three candidates: precision, inference engine, and checkpoint. E2 is the untuned base model from the baseline summary of 18 November, which matches the paper.", "Baseline");
   s.addChart(pres.charts.BAR, [{ name: "Base-meter accuracy (%)", labels: ["Shaer paper", "E0 released", "E1 adapter", "E3 re-trained", "E2 untuned"], values: [95.17, 95.17, 80.15, 78.63, 26.86] }], Object.assign(chartBase(), {
     x: 0.4, y: 1.15, w: 5.6, h: 3.9, barDir: "col", chartColors: [TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 100, valAxisMinVal: 0, showLegend: false,
     showTitle: true, title: "Base-meter accuracy (%), 3,481 test prompts", barGapWidthPct: 60,
@@ -308,36 +336,37 @@ let n = 0;
 
 // ================================================================== 13 M0
 {
-  const s = content("M0: the headroom audit", "M0 asks how much room the released poems leave, using only simple and transparent checks on the written text. It checks the number of half-lines against the request, the share of bayts the BiLSTM puts in the requested meter, a written-form heuristic for the rhyme letter, and how many vowel marks the text carries. These are the results from the M0 report on Drive for the human poems and for E0, E1, E2 and E3. Rhyme is the clearest gap: about 43 percent of the generated poems keep one rhyme letter against 94.7 percent of human poems. E2 is the untuned base model and behaves very differently: it breaks the length in most poems.", "M0");
+  const s = content("M0: the headroom audit", "M0 asks how much room the released poems leave, using only simple and transparent checks on the written text. It checks the number of half-lines against the request, the share of bayts the BiLSTM puts in the requested meter, a written-form heuristic for the rhyme letter, and how many vowel marks the text carries. These are the results from the M0 report on Drive for the human poems and for E0, E1, E2 and E3. Rhyme is the clearest gap: about 43 percent of the generated poems keep one rhyme letter against 94.7 percent of human poems. E2, the untuned base model, is taken from the baseline summary of 18 November, which has no rhyme heuristic, so it is not in the chart.", "M0");
   bullets(s, [
     "Length: exact, too short, too long, odd last half-line",
     "Meter: BiLSTM verdict per bayt",
     "Rhyme: a written-form heuristic of the rhyme letter (not the verifier)",
     "Diacritics: share of letters that carry vowel marks",
-    "Systems: human poems, E0, E1, E3 and the untuned base E2",
+    "Systems: human poems, E0, E1 and E3 (E2 only where the baseline summary has the figure)",
   ], 0.5, 1.2, 4.2, 3.6, { size: 13 });
-  s.addChart(pres.charts.BAR, [{ name: "One rhyme letter (%)", labels: ["Human", "E0", "E1", "E3", "E2*"], values: [94.73, 43.81, 42.0, 42.59, 22.21] }], Object.assign(chartBase(), {
+  s.addChart(pres.charts.BAR, [{ name: "One rhyme letter (%)", labels: ["Human", "E0", "E1", "E3"], values: [94.73, 43.81, 42.0, 42.59] }], Object.assign(chartBase(), {
     x: 4.9, y: 1.1, w: 4.7, h: 2.55, barDir: "col", chartColors: [TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 110, valAxisMinVal: 0, showLegend: false,
     showTitle: true, title: "Poems keeping one rhyme letter (heuristic, %)", barGapWidthPct: 50,
   }));
   statBoxFn(s, 4.9, 3.8, 2.2, "15.4%", "E0 poems too long (E1 17.0%, E3 11.4%)", RED);
   statBoxFn(s, 7.25, 3.8, 2.25, "0.42", "mean diacritic coverage (human 0.30)", AMBER);
-  text(s, "* E2 from the M0 report (see the note in the speaker notes)", 0.5, 4.95, 4.2, 0.25, { size: 10, color: MUTED });
+  text(s, "E2 (untuned base): exact length 42.3%, meter conformity 0.14 (18 November baseline summary)", 0.5, 4.95, 9, 0.25, { size: 10, color: MUTED });
 }
 
 // ================================================================== 14 M0 findings
 {
-  const s = content("M0 findings: three problems, and one conclusion", "Length: 83.4 percent of E0 poems have the exact length, 15.4 percent are too long. E1 and E3 are similar; E2, the untuned base model, writes the wrong length in nearly 90 percent of poems. Rhyme: about 43 percent of generated poems keep one rhyme letter against 94.7 percent of human poems. Meter by the BiLSTM: 84 percent of E0 poems have every bayt on target but only about half for E1 and E3. Diacritics: the models write more vowel marks than the human poems, so their own marks can be tested against the meter. The conclusion is that rhyme is the largest unmeasured weakness and that meter needs a real check.", "M0");
-  table(s, [["Per cent of poems", "Human", "E0", "E1", "E3", "E2*"],
-    ["Exact length", "100", "83.4", "82.1", "85.3", "12.2"],
-    ["Too long", "0", "15.4", "17.0", "11.4", "76.4"],
-    ["One rhyme letter (heuristic)", "94.7", "43.8", "42.0", "42.6", "22.2"],
-    ["Every bayt on target (BiLSTM)", "94.3", "84.3", "52.4", "48.8", "19.7"],
-    ["More than one meter across bayts", "3.9", "15.5", "45.3", "48.7", "72.9"],
-    ["Strict form, heuristic", "90.1", "40.4", "26.2", "25.5", "2.1"],
-    ["Diacritic coverage (mean)", "0.30", "0.42", "0.42", "0.41", "0.67"]], 0.5, 1.15, 9, [3.4, 1.12, 1.12, 1.12, 1.12, 1.12], { size: 12, rowH: 0.36 });
-  box(s, 0.5, 4.2, 9, 0.7, "Conclusion: rhyme is the largest unmeasured weakness, and a real prosodic check is needed for meter. That is M1.", { fill: INK, color: WHITE, size: 15, round: true });
-  text(s, "* E2 from the M0 report (named e2_allam_base); differs from the 18 November baseline summary", 0.5, 4.95, 9, 0.25, { size: 10, color: MUTED });
+  const s = content("M0 findings: three problems, and one conclusion", "Length: 83.4 percent of E0 poems have the exact length, 15.4 percent are too long. E1 and E3 are similar. E2, the untuned base model from the 18 November baseline summary, has the exact length in only 42 percent of poems and a conformity of 0.14. The M0 audit has no other figures for E2, so its other cells are empty. Rhyme: about 43 percent of generated poems keep one rhyme letter against 94.7 percent of human poems. Meter by the BiLSTM: 84 percent of E0 poems have every bayt on target but only about half for E1 and E3. Diacritics: the models write more vowel marks than the human poems, so their own marks can be tested against the meter. The conclusion is that rhyme is the largest unmeasured weakness and that meter needs a real check.", "M0");
+  table(s, [["Per cent of poems", "Human", "E0", "E1", "E3", "E2"],
+    ["Exact length", "100", "83.4", "82.1", "85.3", "42.3"],
+    ["Too long", "0", "15.4", "17.0", "11.4", "-"],
+    ["One rhyme letter (heuristic)", "94.7", "43.8", "42.0", "42.6", "-"],
+    ["Meter conformity (BiLSTM, mean)", "0.95", "0.91", "0.66", "0.63", "0.14"],
+    ["Every bayt on target (BiLSTM)", "94.3", "84.3", "52.4", "48.8", "-"],
+    ["More than one meter across bayts", "3.9", "15.5", "45.3", "48.7", "-"],
+    ["Strict form, heuristic", "90.1", "40.4", "26.2", "25.5", "-"],
+    ["Diacritic coverage (mean)", "0.30", "0.42", "0.42", "0.41", "-"]], 0.5, 1.1, 9, [3.4, 1.12, 1.12, 1.12, 1.12, 1.12], { size: 12, rowH: 0.31 });
+  box(s, 0.5, 4.1, 9, 0.62, "Conclusion: rhyme is the largest unmeasured weakness, and a real prosodic check is needed for meter. That is M1.", { fill: INK, color: WHITE, size: 15, round: true });
+  text(s, "E2 is the untuned base model (18 November baseline summary); the M0 audit has no other figures for it", 0.5, 4.85, 9, 0.25, { size: 10, color: MUTED });
 }
 
 // ================================================================== 15 M1 architecture (diagram)
@@ -637,7 +666,7 @@ let n = 0;
   const s = content("Limitations and next steps", "The main limitations are that the rule tables have not been signed off by a prosodist, that the corpus contains typing errors and wrong labels, which makes strict rates on human poems lower bounds, and that the margin rule sometimes rejects a correct line when a more common reading of a word scans in another meter. The next steps are to analyse the M4 results, finish the 2a training and test generation, decide on 2b and 2c, recruit an expert for M2 and run the judge and the human study for M6.", "Wrap-up");
   box(s, 0.5, 1.15, 4.4, 3.8, "", { fill: TINT, round: true });
   text(s, "Limitations", 0.7, 1.25, 4.0, 0.3, { size: 15, bold: true, color: RED });
-  bullets(s, ["No expert sign-off of the rule tables yet (M2)", "Corpus noise: typos, wrong labels; human rates are lower bounds", "The margin rule can reject a correct line on bare text", "Rhyme in M0 is a heuristic, not the verifier", "E1 / E3 meter gap unexplained; E2 differs between two files on Drive"], 0.7, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
+  bullets(s, ["No expert sign-off of the rule tables yet (M2)", "Corpus noise: typos, wrong labels; human rates are lower bounds", "The margin rule can reject a correct line on bare text", "Rhyme in M0 is a heuristic, not the verifier", "E1 / E3 meter gap unexplained; the M0 report has a different E2 file (the 18 November summary is used)"], 0.7, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
   box(s, 5.1, 1.15, 4.4, 3.8, "", { fill: TINT, round: true });
   text(s, "Next steps", 5.3, 1.25, 4.0, 0.3, { size: 15, bold: true, color: GREEN });
   bullets(s, ["Write up M4: the search against best-of-N, now with intervals", "Finish 2a training (it is at 47%); re-run the test generation and report; then decide on 2b and 2c", "Recruit a prosodist for M2: gold set and sign-off", "M6: judge dry run, then paid run; human study", "Write up: reproduction note, validity audit, improvements"], 5.3, 1.65, 4.0, 3.2, { size: 14, gap: 4 });

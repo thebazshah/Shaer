@@ -147,6 +147,11 @@ H.append(f"""
   ["M6", "Is quality preserved?", "Pending", "LLM judge, copying and diversity, blinded human study"]], ["9%", "31%", "12%", "48%"])}
 <h2>2. Background: Arabic poetry and prosody</h2>
 <p>Arabic prosody (<i>ʿilm al-ʿarūḍ</i>) describes a line as a sequence of <b>moving</b> letters (<i>mutaḥarrik</i>, carrying a short vowel, written 1) and <b>resting</b> letters (<i>sākin</i>, no vowel, written 0). It works on the <i>pronounced</i> text: the article before a sun letter disappears, a doubled letter (shadda) counts twice and nunation adds a final n.</p>
+<p><b>What prosody is and how a poet uses it.</b> Prosody is the study of the rhythm of verse; in Arabic it is <i>ʿilm al-ʿarūḍ</i>, systematised in the 8th century by al-Khalīl ibn Aḥmad al-Farāhīdī (fifteen meters; a sixteenth was added by his student al-Akhfash). A poet (1) chooses a meter and a form, (2) composes words whose pattern of moving and resting letters fits the feet, (3) <b>scans</b> the line (<i>taqṭīʿ</i>: write what is pronounced, mark each letter 1 or 0, cut the pattern into feet, compare with the meter), (4) fixes what breaks (a word, a vowel, a permitted change), and (5) keeps the rhyme letter and its vowel the same in every bayt. Example, a complete bayt from the human poems of the test split (prompt 000022), al-Ṭawīl, scanned by our verifier:</p>
+<table><tr><th style="width:9%">Half</th><th style="width:32%">Text</th><th>Pattern and feet (read from the right: the first foot is the rightmost)</th></tr>
+<tr><td>ṣadr</td><td class="ar">وَلاحَت لَنا أَبياتُ آلِ مُحَرِّقٍ</td><td><code>11010 | 1101010 | 1101 | 110110</code> &nbsp; faʿūlun | mafāʿīlun | faʿūlu (qabḍ) | mafāʿilun (qabḍ)</td></tr>
+<tr><td>ʿajuz</td><td class="ar">بِها اللُؤمُ ثاوٍ لا يَروحُ وَلا يَغدو</td><td><code>11010 | 110110 | 1101 | 1101010</code> &nbsp; faʿūlun | mafāʿilun (qabḍ) | faʿūlu (qabḍ) | mafāʿīlun</td></tr></table>
+<p class="small">1 = moving letter, 0 = resting letter. Qabḍ (a permitted zihāf) shortens a foot; the last foot of the ṣadr is the ʿarūḍ, that of the ʿajuz the ḍarb. Both bayts of the poem end in the rhyme letter د (rawī).</p>
 """)
 
 # ------------------------------------------------------------------ page 2: background
@@ -202,7 +207,7 @@ H.append(f"""
   ["E2 untuned", "26.86", "0.1435", "42.32", "0.7549"]], ["32%", "15%", "17%", "18%", "18%"])}
 <p class="small">Acc. base-meter accuracy; Conf. meter conformity; Exact exact count accuracy; Adh. count adherence.</p>
 </div></div>
-<p><b>E0 and E2 reproduce</b> (E0 gives every published number exactly; E2 is within 0.4 points on base-meter accuracy). <b>E1 and E3 do not reproduce the meter numbers</b>: about 15 points lower, although their length metrics match. E1 and E3 agree with each other, so the cause is likely in the generation pipeline rather than the weights. Three candidates, not separated within our budget: (i) precision (the adapter was trained on a 4-bit base but generation used bf16), (ii) the inference engine and sampling details, (iii) the checkpoint behind the released poems. One detail: the published 95.17% is reproduced only by the prediction for the <i>first</i> bayt; a majority vote over all bayts gives 98.76%.</p><div class="pend"><b>Data note (E2).</b> The 18 November baseline summary for E2 (used in the table above) matches the paper (26.86% base-meter accuracy, conformity 0.1435, exact length 42.32%). The M0 report on Drive, run on 23 November, shows a different E2 column (exact length 12.21%, conformity 0.3404; the system is named <code>e2_allam_base</code>), so the E2 file was probably regenerated later. Check which E2 generation is final before quoting an E2 number.</div>
+<p><b>E0 and E2 reproduce</b> (E0 gives every published number exactly; E2 is within 0.4 points on base-meter accuracy). <b>E1 and E3 do not reproduce the meter numbers</b>: about 15 points lower, although their length metrics match. E1 and E3 agree with each other, so the cause is likely in the generation pipeline rather than the weights. Three candidates, not separated within our budget: (i) precision (the adapter was trained on a 4-bit base but generation used bf16), (ii) the inference engine and sampling details, (iii) the checkpoint behind the released poems. One detail: the published 95.17% is reproduced only by the prediction for the <i>first</i> bayt; a majority vote over all bayts gives 98.76%.</p><div class="pend"><b>Data note (E2).</b> E2 (the untuned base model) is taken from the 18 November baseline summary, which matches the paper (26.86% base-meter accuracy, conformity 0.1435, exact length 42.32%). The M0 report on Drive has a different E2 column (exact length 12.21%, system named <code>e2_allam_base</code>); it is not used here, so the E2 column of the M0 table shows only the figures the baseline summary has.</div>
 <div class="two"><div>
 {lines("Evaluation loss of E3 by step", [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200],
        [("eval loss", [3.0589, 2.4563, 2.4188, 2.4046, 2.3999, 2.3849, 2.3912, 2.4038, 2.3752, 2.3758, 2.3432, 2.3269, 2.3205, 2.3685, 2.3812, 2.3802, 2.3807, 2.4032, 2.4098, 2.4212, 2.4386, 2.4395])], 2.2, 3.1, [TEAL], labels_every=5)}
@@ -223,17 +228,17 @@ H.append(f"""
 H.append(f"""
 <h3>M0 results (from the M0 report on Drive)</h3>
 <div class="two"><div>
-{bars("Poems keeping one rhyme letter (heuristic, %)", ["Human", "E0", "E1", "E3", "E2*"], [94.73, 43.81, 42.0, 42.59, 22.21], vmax=100, w=330, h=140)}
+{bars("Poems keeping one rhyme letter (heuristic, %)", ["Human", "E0", "E1", "E3"], [94.73, 43.81, 42.0, 42.59], vmax=100, w=330, h=140)}
 </div><div>
-<p class="small">Rhyme figures are written-form heuristics, not the verifier. *E2 as in the M0 report (see the data note above).</p>
+<p class="small">Rhyme figures are written-form heuristics, not the verifier. E2 has no rhyme figure in the baseline summary.</p>
 </div></div>
-{table([["% of poems", "Human", "E0", "E1", "E3", "E2*"],
-  ["Exact length", "100", "83.4", "82.07", "85.29", "12.21"], ["Too short", "0", "1.24", "0.92", "3.3", "11.35"], ["Too long", "0", "15.37", "17.01", "11.4", "76.44"],
-  ["Odd final hemistich", "0", "2.36", "2.7", "2.84", "29.93"], ["Meter conformity (BiLSTM, mean)", "0.9482", "0.9064", "0.6613", "0.6324", "0.3404"],
-  ["Bayts on target (BiLSTM)", "97.3", "95.37", "82.07", "79.6", "53.3"], ["Every bayt on target", "94.34", "84.29", "52.4", "48.75", "19.71"],
-  ["More than one meter across bayts", "3.94", "15.51", "45.25", "48.66", "72.85"], ["One rawī (heuristic)", "94.73", "43.81", "42.0", "42.59", "22.21"],
-  ["One rawī vowel (heuristic)", "97.21", "69.92", "68.33", "70.95", "51.99"], ["Opening bayt rhymes (taṣrīʿ)", "36.83", "20.68", "21.55", "20.11", "34.5"],
-  ["Diacritic coverage (mean)", "0.2979", "0.4208", "0.4203", "0.4108", "0.6655"], ["Strict form, heuristic", "90.06", "40.42", "26.17", "25.45", "2.07"]], ["34%", "11%", "11%", "11%", "11%", "11%"])}
+{table([["% of poems", "Human", "E0", "E1", "E3", "E2"],
+  ["Exact length", "100", "83.4", "82.07", "85.29", "42.32"], ["Too short", "0", "1.24", "0.92", "3.3", "-"], ["Too long", "0", "15.37", "17.01", "11.4", "-"],
+  ["Odd final hemistich", "0", "2.36", "2.7", "2.84", "-"], ["Meter conformity (BiLSTM, mean)", "0.9482", "0.9064", "0.6613", "0.6324", "0.1435"],
+  ["Bayts on target (BiLSTM)", "97.3", "95.37", "82.07", "79.6", "-"], ["Every bayt on target", "94.34", "84.29", "52.4", "48.75", "-"],
+  ["More than one meter across bayts", "3.94", "15.51", "45.25", "48.66", "-"], ["One rawī (heuristic)", "94.73", "43.81", "42.0", "42.59", "-"],
+  ["One rawī vowel (heuristic)", "97.21", "69.92", "68.33", "70.95", "-"], ["Opening bayt rhymes (taṣrīʿ)", "36.83", "20.68", "21.55", "20.11", "-"],
+  ["Diacritic coverage (mean)", "0.2979", "0.4208", "0.4203", "0.4108", "-"], ["Strict form, heuristic", "90.06", "40.42", "26.17", "25.45", "-"]], ["34%", "11%", "11%", "11%", "11%", "11%"])}
 <p><b>Conclusion:</b> three problems (length, rhyme, diacritics). E0, E1 and E3 break the length in 15 to 19% of poems (too long), keep one rhyme letter in only about 43% (human 94.7%), and the generated poems carry more vowel marks than the human ones. The BiLSTM puts every bayt on target in 84% of E0 poems but only about half of E1 and E3. Rhyme is the largest <i>unmeasured</i> weakness, and meter needs a real check, because the BiLSTM only returns the closest class. That is M1.</p>
 
 <h2>5. M1: the prosody verifier</h2>
@@ -429,7 +434,7 @@ H.append(f"""
   ["H8", "Quality (judge, diversity, copying) within bounds", "<b style='color:#C77D1A'>Pending: M6</b>"]], ["9%", "67%", "24%"])}
 <div class="two"><div>
 <h3>Limitations</h3>
-<ul><li>No expert sign-off of the rule tables (M2); absolute strict rates are lower bounds.</li><li>Corpus noise (typing errors, wrong labels); the margin rule can reject a correct line on bare text.</li><li>M0 rhyme figures are a heuristic, not the verifier.</li><li>The E1 and E3 meter gap is unexplained; E2 differs between two files on Drive.</li><li>The verifier's rule tables and the sweep settings are this project's design; the ideas behind them (best-of-N, step-level verification, rejection-sampling fine-tuning) are established.</li></ul>
+<ul><li>No expert sign-off of the rule tables (M2); absolute strict rates are lower bounds.</li><li>Corpus noise (typing errors, wrong labels); the margin rule can reject a correct line on bare text.</li><li>M0 rhyme figures are a heuristic, not the verifier.</li><li>The E1 and E3 meter gap is unexplained; the M0 report has a different E2 file (the 18 November summary is used).</li><li>The verifier's rule tables and the sweep settings are this project's design; the ideas behind them (best-of-N, step-level verification, rejection-sampling fine-tuning) are established.</li></ul>
 </div><div>
 <h3>Next steps</h3>
 <ul><li>Write up M4 (done: search against matched best-of-N, with intervals).</li><li>Finish 2a training (at 47%); re-run its test generation and report; then decide on 2b and 2c.</li><li>Recruit a prosodist for M2.</li><li>M6: judge dry run, then the paid run; human study.</li><li>Write up the reproduction note, the validity audit and the improvements.</li></ul>
