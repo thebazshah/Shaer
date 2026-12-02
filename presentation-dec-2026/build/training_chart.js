@@ -1,0 +1,3 @@
+const { chromium } = require('playwright'); const path = require('path');
+(async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 846 }, deviceScaleFactor: 1.5 });
+await p.goto('file://' + path.resolve(__dirname, 'training_chart.html')); await p.screenshot({ path: path.resolve(__dirname, '..', 'diagrams', 'm5_2a_training_curve.png') }); await b.close(); })();
