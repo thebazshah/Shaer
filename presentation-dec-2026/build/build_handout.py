@@ -183,6 +183,11 @@ H.append(f"""
 <div class="note"><b>Why a language model struggles.</b> It predicts likely tokens from text it has seen. It does not see syllable weight, the pronounced vowels or a fixed rhyme, so it can write fluent lines that break the meter. Written vowel marks are often missing or wrong, so a line can be read in several ways.</div>
 <h2>3. Baseline: Shaer and its reproduction (E0 to E3)</h2>
 <p><b>Shaer.</b> Yehia-7B-preview (a 7B Arabic LLM, 4-bit) with a QLoRA adapter (rank 64, all linear layers; base weights frozen), trained 2 epochs (4,236 steps) on poems with descriptions. The prompt names the meter sub-form, the number of hemistichs and a topic. Evaluation: a BiLSTM meter classifier, exact length and count adherence. The authors release poems, adapters and reinforcement-learning adapters.</p>
+<p><b>Data.</b> The corpus behind Shaer is <b>116,032 classical Arabic poems</b> from the Ashaar collection, each with at most 20 bayts and a <b>topic description written by a language model</b>. It is split about 94/3/3 into 109,070 training poems and 3,481 evaluation and 3,481 test poems, stratified by meter, form and length, so the test set has the make-up of the training set. Each prompt states the base meter, the form, the number of hemistichs and the topic. The poems are classical metrical verse (bayts of two hemistichs with one rhyme letter) in 13 base meters and four forms. The meter and form labels were scraped, so some are wrong; the texts carry few vowel marks (mean diacritic coverage 0.30 in the test poems).</p>
+{table([["Property", "Share of the training poems (the test split has the same make-up)"],
+  ["Meters (%)", "Ṭawīl 24.2 · Kāmil 18.7 · Basīṭ 15.2 · Wāfir 9.8 · Khafīf 8.5 · Sarīʿ 6.2 · Mutaqārib 4.5 · Ramal 4.0 · Rajaz 4.0 · Munsariḥ 2.4 · Mujtath 1.8 · Hazaj 0.5 · Madīd 0.5"],
+  ["Forms (%)", "complete (tamm) 95.6 · majzūʾ 3.6 · mukhallaʿ 0.6 · aḥadhdh 0.3"],
+  ["Length (bayts)", "1-3: 47.9% (the commonest length is 2 bayts, 29%) · 4-6: 23.2% · 7-10: 13.6% · 11-20: 15.4%"]], ["16%", "84%"])}
 """)
 
 # ------------------------------------------------------------------ page 3: baseline results

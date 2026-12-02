@@ -267,11 +267,11 @@ let n = 0;
 
 // ================================================================== 8 Shaer baseline
 {
-  const s = content("The baseline: Shaer", "Shaer is our base paper. It takes Yehia-7B-preview, an Arabic language model, and fine-tunes it with QLoRA on poems with descriptions. The prompt names a meter sub-form, a number of half-lines and a topic. The authors evaluate meter with a BiLSTM classifier from earlier work, and they release adapters, including some trained with reinforcement learning against that same classifier.", "Baseline");
+  const s = content("The baseline: Shaer", "Shaer is our base paper. It takes Yehia-7B-preview, an Arabic language model, and fine-tunes it with QLoRA on poems with descriptions. The prompt names a meter sub-form, a number of half-lines and a topic. The authors evaluate meter with a BiLSTM classifier from earlier work, and they release their poems and adapters, including some trained with reinforcement learning against that same classifier. The training data is a corpus of 116,032 classical Arabic poems from the Ashaar collection, described on the next slide.", "Baseline");
   const items = [
     ["Model", "Yehia-7B-preview (7B Arabic LLM), loaded in 4-bit"], ["Adapter", "QLoRA, rank 64, all linear layers; the base weights are frozen"],
     ["Prompt", "Meter, form, number of half-lines and a topic description"], ["Training", "2 epochs, 4,236 steps, completion-only loss, packed 1,024-token sequences"],
-    ["Evaluation", "BiLSTM meter classifier, exact length, count adherence"], ["Released", "Poems, adapters, and reinforcement-learning adapters"],
+    ["Evaluation", "BiLSTM meter classifier, exact length, count adherence"], ["Data", "116,032 classical Arabic poems (Ashaar), up to 20 bayts, each with an LLM-written topic description"],
   ];
   items.forEach((it, i) => {
     const col = i % 2, row = Math.floor(i / 2);
@@ -281,6 +281,20 @@ let n = 0;
     text(s, it[1], x + 1.3, y + 0.08, 3.0, 0.78, { size: 13 });
   });
   box(s, 0.5, 4.3, 9, 0.7, "Research questions: can we reproduce it (RQ1), is its metric valid (RQ2), and can a rule-based verifier improve it (RQ3)?", { fill: INK, color: WHITE, size: 14, round: true });
+}
+
+// ================================================================== 8b dataset
+{
+  const s = content("The dataset: classical Arabic poems", "The data is the corpus behind Shaer: 116,032 classical Arabic poems from the Ashaar collection, each with at most twenty bayts and a topic description written by a language model. It was split about 94, 3 and 3 percent into 109,070 training poems and 3,481 evaluation and 3,481 test poems, stratified by meter, form and length, so the test set has the same make-up as the training set. Each prompt states the base meter, the form, the number of half-lines and the topic. There are 13 base meters and four forms: complete, tamm, in 96 percent of the poems, and the shortened majzu, mukhalla and ahadh forms. The poems are unequal in two ways. Three meters, al-Tawil, al-Kamil and al-Basit, make up 58 percent of the poems, while al-Hazaj and al-Madid have about half a percent each. And short poems dominate: 48 percent have one to three bayts, and the commonest length is two bayts, 29 percent. The texts are typed with few vowel marks: the mean share of letters with a vowel mark is 0.30 in the test poems. The meter and form labels were scraped, so some are wrong; this is why the acceptance rates of the verifier on human poems are lower bounds.", "Baseline");
+  const stats = [["116,032", "classical Arabic poems (Ashaar collection)"], ["13 + 4", "base meters and forms"], ["1 to 20", "bayts per poem, topic description for each"], ["94 / 3 / 3", "% split: 109,070 train, 3,481 eval, 3,481 test"]];
+  stats.forEach((q, i) => statBoxFn(s, 0.5 + i * 2.28, 1.1, 2.13, q[0], q[1], i === 0 ? TEAL : INK));
+  s.addChart(pres.charts.BAR, [{ name: "Share of training poems (%)", labels: ["Tawil", "Kamil", "Basit", "Wafir", "Khafif", "Sari", "Mutaqarib", "Ramal", "Rajaz", "Munsarih", "Mujtath", "Hazaj", "Madid"], values: [24.2, 18.7, 15.2, 9.8, 8.5, 6.2, 4.5, 4.0, 4.0, 2.4, 1.8, 0.5, 0.5] }], Object.assign(chartBase(), {
+    x: 0.4, y: 2.4, w: 5.7, h: 2.75, barDir: "col", chartColors: [TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", dataLabelFontSize: 9, catAxisLabelFontSize: 9, valAxisMaxVal: 30, valAxisMinVal: 0, showLegend: false,
+    showTitle: true, title: "Meters in the training split (% of 109,070 poems)", barGapWidthPct: 40,
+  }));
+  box(s, 6.3, 2.4, 3.2, 2.75, "", { fill: TINT, round: true });
+  text(s, "What kind of poetry", 6.45, 2.47, 2.9, 0.28, { size: 13, bold: true, color: TEAL });
+  bullets(s, ["Classical metrical verse: bayts of two half-lines, one rhyme letter", "Mostly complete form (96%); majzūʾ 3.6%", "Short poems dominate: 48% have 1-3 bayts; 15% have 11-20", "Few vowel marks (coverage 0.30); labels scraped, so noisy"], 6.45, 2.8, 2.95, 2.3, { size: 11, gap: 3 });
 }
 
 // ================================================================== 9 reproduction setup
