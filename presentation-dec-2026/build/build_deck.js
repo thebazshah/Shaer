@@ -644,6 +644,23 @@ let n = 0;
   box(s, 0.5, 4.65, 9, 0.4, "H4 supported. H5 supported: the gain also holds under the BiLSTM metric, with no margin and in binding mode.", { fill: INK, color: WHITE, size: 13, round: true });
 }
 
+// ================================================================== 24e M4 against the Shaer baselines
+{
+  const s = content("The search against the Shaer baselines", "This table puts the search next to every Shaer baseline on the same 3,481 test prompts. The first four rows are our verifier, in letters mode with margin 1.5: strictly valid poems, meter, rhyme and exact length. The last three rows are Shaer's own metrics from the BiLSTM classifier. E0 is the poems the authors released. E1 is new poems from their released adapter, and E3 is our re-training. I0 is one sample per prompt from the released adapter, generated inside our M4 pipeline; it is the same setting as E1 and, as expected, gives almost the same numbers. The last column is the verifier-guided search with one candidate per round and up to eight rounds. The search is far ahead on every verifier measure, and always writes the exact length. On Shaer's own metrics it is clearly above E1, E3 and I0, but a little below the released poems E0: 91.8 against 95.2 percent base-meter accuracy, and 0.860 against 0.906 meter conformity. For reference, the human poems are 54.9 percent strictly valid, 57.1 percent meter valid, 93.1 percent rhyme valid, and 97.3 percent on the BiLSTM bayts. The verifier both selects and scores the search poems, and the numbers measure formal validity, not poetic quality.", "M4");
+  const H = (t, last) => ({ text: t, options: last ? { fill: { color: GOLD }, color: INK } : {} });
+  table(s, [
+    ["", H("E0 released"), H("E1 adapter"), H("E3 re-trained"), H("Our one sample (I0)"), H("Search (67.3%)", true)],
+    ["Strictly valid", "9.0%", "5.2%", "5.3%", "5.6%", { text: "67.3%", options: { fill: { color: "F8E9C4" }, bold: true } }],
+    ["Meter valid", "15.5%", "8.9%", "8.9%", "9.1%", { text: "80.8%", options: { fill: { color: "F8E9C4" }, bold: true } }],
+    ["Rhyme valid", "38.2%", "36.3%", "37.5%", "36.9%", { text: "81.6%", options: { fill: { color: "F8E9C4" }, bold: true } }],
+    ["Exact length", "83.4%", "82.1%", "85.3%", "81.5%", { text: "100%", options: { fill: { color: "F8E9C4" }, bold: true } }],
+    ["BiLSTM bayts on target", "95.4%", "82.1%", "79.6%", "81.8%", { text: "94.1%", options: { fill: { color: "F8E9C4" }, bold: true } }],
+    ["Base-meter accuracy (Shaer's metric)", "95.2%", "80.1%", "78.6%", "80.1%", { text: "91.8%", options: { fill: { color: "F8E9C4" }, bold: true } }],
+    ["Meter conformity (Shaer's metric)", "0.906", "0.661", "0.632", "0.654", { text: "0.860", options: { fill: { color: "F8E9C4" }, bold: true } }]], 0.5, 1.05, 9, [3.1, 1.15, 1.15, 1.2, 1.25, 1.15], { size: 12, rowH: 0.34 });
+  box(s, 0.5, 4.35, 9, 0.55, "Against E1 and E3 the search is ahead on every measure. Against the released poems (E0) it is far ahead on the verifier, and slightly below on Shaer's BiLSTM measures (91.8% vs 95.2% base-meter accuracy).", { fill: INK, color: WHITE, size: 12, round: true });
+  text(s, "Test split, 3,481 prompts. Verifier rows: letters mode, margin 1.5. I0: one sample per prompt from the released adapter in our M4 pipeline. Human poems: 54.9% strictly valid, 57.1% meter, 93.1% rhyme.", 0.5, 4.95, 9, 0.35, { size: 10, color: MUTED });
+}
+
 // ================================================================== 25 M5 idea (diagram)
 {
   const s = content("M5: teaching the model to follow a rhyme (idea 2)", "Idea two. The released model is never told which rhyme to keep, and rhyme is where it fails most: 38 percent of its test poems pass the rhyme check against 93 percent of human ones. Variant 2a puts the rhyme letter of the poem in every training prompt, so that the model can be asked for a rhyme. The training uses the baseline's recipe unchanged, so only the data changes. At test time the model is asked for the rhyme letter of the human poem of the same prompt, and it is judged by one ordinary sample per prompt, against E3, the same recipe without the rhyme field. A later variant, 2c, would use the model's own verified poems; it has not been run yet.", "M5");

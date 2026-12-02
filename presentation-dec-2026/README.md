@@ -2,7 +2,7 @@
 
 | File | What it is |
 |---|---|
-| `Verifier_Guided_Arabic_Poetry.pptx` | 41-slide deck (about 55 to 65 minutes), with speaker notes on every slide |
+| `Verifier_Guided_Arabic_Poetry.pptx` | 42-slide deck (about 55 to 65 minutes), with speaker notes on every slide |
 | `Handout.pdf` | printable handout, A4, 10 pages |
 | `diagrams/` | the two method diagrams as images: idea 1 (verifier in the generation loop) and idea 2 (rhyme letter in the training prompt) |
 | `build/build_deck.js` | generator of the deck (pptxgenjs) |
