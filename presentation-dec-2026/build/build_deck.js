@@ -110,7 +110,7 @@ let n = 0;
 
 // ================================================================== 2 roadmap
 {
-  const s = content("The study in one picture", "The study is a chain of steps, M0 to M6. M0, M1, M3 are finished. M4 and M5 are implemented and their GPU runs have been executed or started; the analysis is still to be written up. M2 and M6 are pending: M2 needs a human expert, M6 needs the paid judge and human raters.", "Opening");
+  const s = content("The study in one picture", "The study is a chain of steps, M0 to M6. M0, M1, M3 are finished. M4 is finished: its development sweep and test runs have been analysed. M5 is partial: the first variant, 2a, was trained to about 47 percent and evaluated on the test prompts. M2 and M6 are pending: M2 needs a human expert, M6 needs the paid judge and human raters.", "Opening");
   const steps = [["M0", "Headroom audit", GREEN], ["M1", "Prosody verifier", GREEN], ["M2", "Expert gold set", AMBER], ["M3", "Strict re-scoring", GREEN], ["M4", "Verifier-guided decoding", TEAL], ["M5", "Self-training", TEAL], ["M6", "Quality study", AMBER]];
   const w = 1.15, gap = 0.158;
   steps.forEach((st, i) => {
@@ -120,7 +120,7 @@ let n = 0;
     text(s, st[1], x + 0.1, 2.05, w - 0.2, 0.8, { size: 13, align: "center", bold: true });
     if (i < steps.length - 1) arrow(s, x + w, 2.1, x + w + gap, 2.1);
   });
-  pill(s, 0.5, 3.2, 1.5, "Finished", GREEN); pill(s, 2.2, 3.2, 2.7, "Implemented, results being collected", TEAL); pill(s, 5.1, 3.2, 1.6, "Pending", AMBER);
+  pill(s, 0.5, 3.2, 1.5, "Finished", GREEN); pill(s, 2.2, 3.2, 2.7, "Results in: M4; partial: M5", TEAL); pill(s, 5.1, 3.2, 1.6, "Pending", AMBER);
   bullets(s, [
     "Baseline first: reproduce Shaer (E0 to E3) and check what its metric measures",
     "Idea 1: use the verifier while the model writes (M4)",
@@ -264,7 +264,7 @@ let n = 0;
 
 // ================================================================== 10 reproduction results (chart)
 {
-  const s = content("E0 and E2 reproduce; E1 and E3 do not", "The released poems E0 reproduce the published numbers exactly, so the evaluation code and the BiLSTM behave as described. The untuned model E2 lands within half a point of the paper on base-meter accuracy. But new poems from the released adapter, E1, and our re-training, E3, score about 15 points lower on base-meter accuracy, while their length metrics match the paper. E1 and E3 agree with each other, which points to the generation pipeline and not the weights. We name three candidates: precision, inference engine, and checkpoint.", "Baseline");
+  const s = content("E0 and E2 reproduce; E1 and E3 do not", "The released poems E0 reproduce the published numbers exactly, so the evaluation code and the BiLSTM behave as described. The untuned model E2 lands within half a point of the paper on base-meter accuracy. But new poems from the released adapter, E1, and our re-training, E3, score about 15 points lower on base-meter accuracy, while their length metrics match the paper. E1 and E3 agree with each other, which points to the generation pipeline and not the weights. We name three candidates: precision, inference engine, and checkpoint. Note on E2: the baseline summary of 18 November, used here, matches the paper. The M0 report on Drive shows a different E2 column (exact count 12.2 percent, conformity 0.34, named e2_allam_base), so check which E2 generation is final before presenting.", "Baseline");
   s.addChart(pres.charts.BAR, [{ name: "Base-meter accuracy (%)", labels: ["Shaer paper", "E0 released", "E1 adapter", "E3 re-trained", "E2 untuned"], values: [95.17, 95.17, 80.15, 78.63, 26.86] }], Object.assign(chartBase(), {
     x: 0.4, y: 1.15, w: 5.6, h: 3.9, barDir: "col", chartColors: [TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 100, valAxisMinVal: 0, showLegend: false,
     showTitle: true, title: "Base-meter accuracy (%), 3,481 test prompts", barGapWidthPct: 60,
@@ -308,37 +308,36 @@ let n = 0;
 
 // ================================================================== 13 M0
 {
-  const s = content("M0: the headroom audit", "M0 asks how much room the released poems leave, using only simple and transparent checks on the written text. It checks the number of half-lines against the request, the share of bayts the BiLSTM puts in the requested meter, a written-form heuristic for the rhyme letter, and how many vowel marks the text carries. It found three problems: length, rhyme and diacritics. Note that the rhyme number here is a heuristic, not the verifier. It is read next to the same heuristic on human poems.", "M0");
+  const s = content("M0: the headroom audit", "M0 asks how much room the released poems leave, using only simple and transparent checks on the written text. It checks the number of half-lines against the request, the share of bayts the BiLSTM puts in the requested meter, a written-form heuristic for the rhyme letter, and how many vowel marks the text carries. These are the results from the M0 report on Drive for the human poems and for E0, E1, E2 and E3. Rhyme is the clearest gap: about 43 percent of the generated poems keep one rhyme letter against 94.7 percent of human poems. E2 is the untuned base model and behaves very differently: it breaks the length in most poems.", "M0");
   bullets(s, [
     "Length: exact, too short, too long, odd last half-line",
     "Meter: BiLSTM verdict per bayt",
     "Rhyme: a written-form heuristic of the rhyme letter (not the verifier)",
     "Diacritics: share of letters that carry vowel marks",
-    "Systems: human poems, the released poems (E0), and every baseline run",
-  ], 0.5, 1.2, 4.3, 3.6, { size: 13 });
-  s.addChart(pres.charts.BAR, [{ name: "Exact length (%)", labels: ["1-3 bayts", "4-6", "7-10", "11-20"], values: [98.44, 93.17, 75.26, 28.97] }], Object.assign(chartBase(), {
-    x: 5.0, y: 1.1, w: 4.6, h: 2.5, barDir: "col", chartColors: [TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 110, valAxisMinVal: 0, showLegend: false,
-    showTitle: true, title: "E0: exact length by requested length (%)", barGapWidthPct: 50,
+    "Systems: human poems, E0, E1, E3 and the untuned base E2",
+  ], 0.5, 1.2, 4.2, 3.6, { size: 13 });
+  s.addChart(pres.charts.BAR, [{ name: "One rhyme letter (%)", labels: ["Human", "E0", "E1", "E3", "E2*"], values: [94.73, 43.81, 42.0, 42.59, 22.21] }], Object.assign(chartBase(), {
+    x: 4.9, y: 1.1, w: 4.7, h: 2.55, barDir: "col", chartColors: [TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 110, valAxisMinVal: 0, showLegend: false,
+    showTitle: true, title: "Poems keeping one rhyme letter (heuristic, %)", barGapWidthPct: 50,
   }));
-  statBoxFn(s, 5.0, 3.75, 2.2, "43.8%", "E0 poems keep one rhyme letter (human: 94.7%)", RED);
-  statBoxFn(s, 7.35, 3.75, 2.15, "0.42", "mean diacritic coverage (human: 0.30)", AMBER);
+  statBoxFn(s, 4.9, 3.8, 2.2, "15.4%", "E0 poems too long (E1 17.0%, E3 11.4%)", RED);
+  statBoxFn(s, 7.25, 3.8, 2.25, "0.42", "mean diacritic coverage (human 0.30)", AMBER);
+  text(s, "* E2 from the M0 report (see the note in the speaker notes)", 0.5, 4.95, 4.2, 0.25, { size: 10, color: MUTED });
 }
 
 // ================================================================== 14 M0 findings
 {
-  const s = content("M0 findings: three problems, and one conclusion", "Length: 83.4 percent of E0 poems have the exact length but 15.4 percent are too long, mostly by one or two extra bayts, and the exact rate falls to 29 percent for the longest poems. Rhyme: only 43.8 percent keep one rhyme letter against 94.7 percent of human poems. Diacritics: the model writes more vowel marks than the human poems, so its own marks can be checked against the meter. The conclusion is that rhyme is the largest unmeasured weakness, and that meter needs a real check.", "M0");
-  const cards = [
-    ["Length", RED, "83.4% exact; 15.4% too long; only 29% exact at 11 to 20 bayts"],
-    ["Rhyme", RED, "43.8% of E0 poems keep one rhyme letter; human poems 94.7%; falls from 60.7% to 16.6% with length"],
-    ["Diacritics", AMBER, "The model writes more vowels than humans (0.42 vs 0.30), so its marks can be tested against the meter"],
-  ];
-  cards.forEach((c, i) => {
-    const x = 0.5 + i * 3.05;
-    box(s, x, 1.2, 2.9, 2.5, "", { fill: TINT, round: true });
-    box(s, x + 0.15, 1.35, 1.4, 0.4, c[0], { fill: c[1], line: c[1], color: WHITE, bold: true, size: 14, round: true });
-    text(s, c[2], x + 0.15, 1.95, 2.6, 1.7, { size: 13 });
-  });
-  box(s, 0.5, 4.0, 9, 0.95, "Conclusion: rhyme is the largest unmeasured weakness, and a real prosodic check is needed for meter. That is M1.", { fill: INK, color: WHITE, size: 15, round: true });
+  const s = content("M0 findings: three problems, and one conclusion", "Length: 83.4 percent of E0 poems have the exact length, 15.4 percent are too long. E1 and E3 are similar; E2, the untuned base model, writes the wrong length in nearly 90 percent of poems. Rhyme: about 43 percent of generated poems keep one rhyme letter against 94.7 percent of human poems. Meter by the BiLSTM: 84 percent of E0 poems have every bayt on target but only about half for E1 and E3. Diacritics: the models write more vowel marks than the human poems, so their own marks can be tested against the meter. The conclusion is that rhyme is the largest unmeasured weakness and that meter needs a real check.", "M0");
+  table(s, [["Per cent of poems", "Human", "E0", "E1", "E3", "E2*"],
+    ["Exact length", "100", "83.4", "82.1", "85.3", "12.2"],
+    ["Too long", "0", "15.4", "17.0", "11.4", "76.4"],
+    ["One rhyme letter (heuristic)", "94.7", "43.8", "42.0", "42.6", "22.2"],
+    ["Every bayt on target (BiLSTM)", "94.3", "84.3", "52.4", "48.8", "19.7"],
+    ["More than one meter across bayts", "3.9", "15.5", "45.3", "48.7", "72.9"],
+    ["Strict form, heuristic", "90.1", "40.4", "26.2", "25.5", "2.1"],
+    ["Diacritic coverage (mean)", "0.30", "0.42", "0.42", "0.41", "0.67"]], 0.5, 1.15, 9, [3.4, 1.12, 1.12, 1.12, 1.12, 1.12], { size: 12, rowH: 0.36 });
+  box(s, 0.5, 4.2, 9, 0.7, "Conclusion: rhyme is the largest unmeasured weakness, and a real prosodic check is needed for meter. That is M1.", { fill: INK, color: WHITE, size: 15, round: true });
+  text(s, "* E2 from the M0 report (named e2_allam_base); differs from the 18 November baseline summary", 0.5, 4.95, 9, 0.25, { size: 10, color: MUTED });
 }
 
 // ================================================================== 15 M1 architecture (diagram)
@@ -386,14 +385,14 @@ let n = 0;
 
 // ================================================================== 17 M1 validation (chart)
 {
-  const s = content("M1 validation: acceptance and rejection", "We validated on human poems as positives and on systematically broken copies as negatives: a letter dropped, a word dropped, a word added, a word swapped. The margin trades acceptance of real poems against rejection of broken ones and against how many other meters also accept a hemistich. The curve has no sharp knee. We chose 1.5 on the eval split and report test numbers. Dropping a letter often drops a long vowel, which the permitted changes license, so that row understates the verifier's sensitivity.", "M1");
+  const s = content("M1 validation: acceptance and rejection", "We validated on human poems as positives and on systematically broken copies as negatives: a letter dropped, a word dropped, a word added, a word swapped. The margin trades acceptance of real poems against rejection of broken ones and against how many other meters also accept a hemistich. The curve has no sharp knee. We chose 1.5 on the eval split and report test numbers. The stat boxes come from the M1 report on Drive, which validates 1,000 eval and 1,000 test poems: 86.7 percent of eval hemistichs and 87.9 percent of test hemistichs accepted; 72.1 and 71.5 percent of broken copies rejected; 100 percent of planted rhyme breaks flagged; 90.6 and 92.6 percent of human poems pass the rhyme check. The curve is from the full test split. The same report compares the verifier with the BiLSTM on released poems: the BiLSTM accepts 95.6 percent of E0 bayts, the verifier 55.7 percent with the vowels ignored and 42.5 percent with them counted, and 24 to 47 percent of the bayts the BiLSTM accepts have a hemistich with no reading at all in the meter; for human poems the figures are 96.7, 85.2 and 84.4 percent, and 4 to 8 percent. Dropping a letter often drops a long vowel, which the permitted changes license, so that row understates the verifier's sensitivity.", "M1");
   s.addChart(pres.charts.LINE, [
     { name: "Human hemistichs accepted (%)", labels: ["0.5", "1.0", "1.5", "2.0", "3.0", "none"], values: [85.7, 86.52, 87.1, 87.51, 88.61, 91.05] },
     { name: "Broken copies rejected (%)", labels: ["0.5", "1.0", "1.5", "2.0", "3.0", "none"], values: [74.72, 72.87, 71.89, 71.04, 67.93, 59.8] },
-  ], Object.assign(chartBase(), { x: 0.4, y: 1.15, w: 5.8, h: 3.9, chartColors: [TEAL, RED], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6, valAxisMinVal: 50, valAxisMaxVal: 100, showLegend: true, legendPos: "b", showTitle: true, title: "By margin (test split, 3,481 poems, 38,412 hemistichs)" }));
-  statBoxFn(s, 6.5, 1.2, 3.0, "87.1%", "human hemistichs accepted at margin 1.5", GREEN);
-  statBoxFn(s, 6.5, 2.5, 3.0, "71.9%", "broken copies rejected", TEAL);
-  statBoxFn(s, 6.5, 3.8, 3.0, "100%", "planted rhyme breaks flagged", GREEN);
+  ], Object.assign(chartBase(), { x: 0.4, y: 1.15, w: 5.8, h: 3.9, chartColors: [TEAL, RED], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6, valAxisMinVal: 50, valAxisMaxVal: 100, showLegend: true, legendPos: "b", showTitle: true, title: "By margin (full test split, repository validation)" }));
+  statBoxFn(s, 6.5, 1.2, 3.0, "87.9%", "human test hemistichs accepted (1,000 poems, margin 1.5)", GREEN);
+  statBoxFn(s, 6.5, 2.5, 3.0, "71.5%", "broken copies rejected (word added 99.7%)", TEAL);
+  statBoxFn(s, 6.5, 3.8, 3.0, "100%", "planted rhyme breaks flagged; 92.6% of human poems pass rhyme", GREEN);
 }
 
 // ================================================================== 18 M2 pending
@@ -428,26 +427,28 @@ let n = 0;
 
 // ================================================================== 20 M3 results chart
 {
-  const s = content("M3 results: the classifier hides the gap", "The BiLSTM accepts 95 percent of the released Shaer bayts, close to the 97 percent it accepts for human poems. The verifier accepts only 54 percent of the Shaer bayts against 82 percent of the human bayts. At poem level, only 9 percent of the released poems are strictly valid, against 55 percent of human poems. The paired difference is 46 points with a confidence interval that excludes zero, and McNemar's test rejects equality. The same pattern holds for our own generation E1. The controls behave as intended.", "M3");
+  const s = content("M3 results: the classifier hides the gap", "The BiLSTM accepts 95 percent of the released Shaer bayts, close to the 97 percent it accepts for human poems. The verifier accepts only 54 percent of the Shaer bayts against 82 percent of the human bayts. At poem level, only 9 percent of the released poems are strictly valid, against 55 percent of human poems. The paired difference is 46 points with a confidence interval that excludes zero. Our own generation E1 and our re-training E3 are lower still: 5.2 and 5.3 percent strictly valid, 50 points below the human poems. The controls behave as intended. The M3 report on Drive does not include E2.", "M3");
+  const L = ["Human", "E0 released", "E1 adapter", "E3 re-trained"];
   s.addChart(pres.charts.BAR, [
-    { name: "BiLSTM bayts accepted", labels: ["Human", "E0 released", "E1 re-generated"], values: [97.30, 95.37, 82.07] },
-    { name: "Verifier bayts accepted", labels: ["Human", "E0 released", "E1 re-generated"], values: [82.09, 53.78, 44.20] },
-    { name: "Strictly valid poems", labels: ["Human", "E0 released", "E1 re-generated"], values: [54.93, 8.99, 5.17] },
-  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 5.9, h: 3.95, barDir: "col", barGrouping: "clustered", chartColors: [MUTED, TEAL, GOLD], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0", valAxisMaxVal: 110, valAxisMinVal: 0, showLegend: true, legendPos: "b", showTitle: true, title: "Letters mode, margin 1.5 (%)", barGapWidthPct: 40 }));
-  statBoxFn(s, 6.5, 1.2, 3.0, "-45.9 pts", "strict validity, E0 minus human; interval [-47.7, -44.2]", RED);
-  statBoxFn(s, 6.5, 2.5, 3.0, "25.8%", "E0 bayts with no reading at all in the requested meter (human 5.2%)", AMBER);
-  statBoxFn(s, 6.5, 3.8, 3.0, "38.2%", "E0 poems pass the rhyme check (human 93.1%)", RED);
+    { name: "BiLSTM bayts accepted", labels: L, values: [97.30, 95.37, 82.07, 79.6] },
+    { name: "Verifier bayts accepted", labels: L, values: [82.09, 53.78, 44.20, 41.9] },
+    { name: "Strictly valid poems", labels: L, values: [54.93, 8.99, 5.17, 5.3] },
+  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 6.1, h: 3.95, barDir: "col", barGrouping: "clustered", chartColors: [MUTED, TEAL, GOLD], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0", valAxisMaxVal: 110, valAxisMinVal: 0, showLegend: true, legendPos: "b", showTitle: true, title: "Letters mode, margin 1.5 (%)", barGapWidthPct: 35 }));
+  statBoxFn(s, 6.7, 1.2, 2.8, "-45.9 pts", "strict validity, E0 minus human [-47.7, -44.2]", RED);
+  statBoxFn(s, 6.7, 2.5, 2.8, "-49.7 pts", "strict validity, E3 minus human [-51.3, -48.0]", RED);
+  statBoxFn(s, 6.7, 3.8, 2.8, "37.5%", "E3 poems pass the rhyme check (human 93.1%)", AMBER);
 }
 
 // ================================================================== 21 M3 findings by length + controls
 {
-  const s = content("M3 findings: length, vowels, and the controls", "Strict validity falls with length for every system, but the generated poems collapse much faster: E0 goes from 17.5 percent for 1 to 3 bayts to zero for 11 to 20 bayts, while human poems keep 25 percent. In binding mode, where the model's own vowel marks count, half of E0's bayts have no reading at all. The controls pass: judged against the wrong meter, none of the human poems pass the meter check; with mixed rhymes, only 0.3 percent pass the rhyme check.", "M3");
+  const s = content("M3 findings: length, vowels, and the controls", "Strict validity falls with length for every system, but the generated poems collapse much faster: E0 goes from 17.5 percent for 1 to 3 bayts to zero for 11 to 20 bayts, E3 from 10.2 to zero, while human poems keep 25 percent. In binding mode, where the model's own vowel marks count, half to 58 percent of generated bayts have no reading at all. The controls pass: judged against the wrong meter, none of the human poems pass the meter check; with mixed rhymes, only 0.3 percent pass the rhyme check. E1 and E3 are almost identical on every verifier measure.", "M3");
   s.addChart(pres.charts.LINE, [
     { name: "Human", labels: ["1-3", "4-6", "7-10", "11-20"], values: [70.5, 50.19, 41.44, 25.42] },
     { name: "E0 released", labels: ["1-3", "4-6", "7-10", "11-20"], values: [17.51, 2.24, 0.63, 0.0] },
-    { name: "E1 re-generated", labels: ["1-3", "4-6", "7-10", "11-20"], values: [10.13, 1.24, 0.21, 0.0] },
-  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 5.2, h: 3.95, chartColors: [MUTED, TEAL, GOLD], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6, valAxisMinVal: 0, valAxisMaxVal: 80, showLegend: true, legendPos: "b", showTitle: true, title: "Strictly valid poems by requested length (%)" }));
-  table(s, [["Check", "Result"], ["Wrong-meter control: meter passes", "0.00%"], ["Mixed-rhyme control: rhyme passes", "0.27%"], ["E0 binding mode: strictly valid", "5.06%"], ["E0 binding: bayts with no reading", "50.1%"], ["E0 and human: letters vs binding agreement (κ)", "0.66 / 0.78"]], 5.8, 1.3, 3.7, [2.55, 1.15], { size: 11, rowH: 0.45 });
+    { name: "E1 adapter", labels: ["1-3", "4-6", "7-10", "11-20"], values: [10.13, 1.24, 0.21, 0.0] },
+    { name: "E3 re-trained", labels: ["1-3", "4-6", "7-10", "11-20"], values: [10.19, 1.61, 0.0, 0.0] },
+  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 5.2, h: 3.95, chartColors: [MUTED, TEAL, GOLD, RED], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6, valAxisMinVal: 0, valAxisMaxVal: 80, showLegend: true, legendPos: "b", showTitle: true, title: "Strictly valid poems by requested length (%)" }));
+  table(s, [["Check", "Result"], ["Wrong-meter control: meter passes", "0.00%"], ["Mixed-rhyme control: rhyme passes", "0.27%"], ["Binding mode, strictly valid: E0 / E1 / E3", "5.1 / 3.1 / 3.2%"], ["Binding mode, bayts with no reading: E0 / E1 / E3", "50.1 / 57.0 / 58.5%"], ["Human poems, binding: strictly valid", "52.5%"]], 5.8, 1.3, 3.7, [2.55, 1.15], { size: 11, rowH: 0.45 });
 }
 
 // ================================================================== 22 M4 idea (diagram)
@@ -480,17 +481,52 @@ let n = 0;
   text(s, "Development: 400 seeded eval prompts. Test: 3,481 prompts, with the search run chosen by a pre-registered rule (best strict validity within the budget of best-of-4).", 5.1, 4.0, 4.4, 0.95, { size: 12, color: MUTED });
 }
 
-// ================================================================== 24 M4 predictions & status
+// ================================================================== 24 M4 results (test)
 {
-  const s = content("M4: what was predicted, and what we will report", "These are the predictions that were written down before any GPU run, in the project repository. The runs for the development sweep and the test were executed on Colab. The measured values are produced by the report step, m4_report, for the eval and the test split. This slide has a column for them. A negative result is allowed: if the chosen search run does not beat the matched best-of-N with a confidence interval above zero, the gate is not met and we report it as such.", "M4");
-  table(s, [["Quantity (letters, margin 1.5)", "Pre-registered prediction", "Measured"],
-    ["I0 strictly valid (eval)", "5 to 14% (E0 test: 8.99%)", "insert from m4_report"],
-    ["Best-of-2 / 4 / 8 / 16", "11-17% / 15-28% / 18-40% / 20-51%", "insert"],
-    ["Search, 4 tries per half-line", "25 to 75%", "insert"],
-    ["Search, 8 tries per half-line", "50 to 96%", "insert"],
-    ["Search minus matched best-of-N", "positive; +25 to +70 points for the choice", "insert"],
-    ["Quality: distinct-2, repeated, copied lines", "within a few points of I0", "insert"]], 0.5, 1.2, 9, [3.0, 3.8, 2.2], { size: 12, rowH: 0.42, align: "left" });
-  box(s, 0.5, 4.3, 9, 0.65, "Status: development sweep and test runs executed; measured values to be taken from m4_report (eval and test) and inserted before presenting.", { fill: INK, color: WHITE, size: 13, round: true });
+  const s = content("M4 result: search beats best-of-N at equal compute", "These are the results on the full test split: 3,481 prompts, letters mode, margin 1.5. The search run is the one the pre-registered rule chose: one candidate per round, up to eight rounds. One sample from the model is strictly valid in 5.6 percent of poems; best-of-2 reaches 10.0 and best-of-4 16.2. The search reaches 67.3 percent, and it does so with about half of the tokens of best-of-4: 325 tokens per prompt against 646. The paired difference to best-of-4 is 51.2 points with an interval from 49.3 to 53.0, and McNemar counts 1,867 poems that only the search gets right against 86 that only best-of-4 gets right. The search also fixes the length by construction, 100 percent exact, and raises the rhyme pass rate from 37 to 82 percent. The BiLSTM metric of the paper agrees: bayts on target go from 81.8 to 94.1 percent. Best-of-2 is the matched budget (ratio 0.997): the difference is 57.3 points.", "M4");
+  s.addChart(pres.charts.BAR, [{ name: "Strictly valid (%)", labels: ["I0 single", "Best-of-2", "Best-of-4", "Search k=1 R=8"], values: [5.6, 10.0, 16.2, 67.3] }], Object.assign(chartBase(), {
+    x: 0.4, y: 1.1, w: 4.7, h: 3.2, barDir: "col", chartColors: [TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 80, valAxisMinVal: 0, showLegend: false,
+    showTitle: true, title: "Strictly valid poems, test split (%)", barGapWidthPct: 50,
+  }));
+  table(s, [["Test, 3,481 prompts", "I0", "Best-of-4", "Search"], ["Tokens per prompt", "162", "646", "325"], ["Exact length %", "81.5", "88.5", "100"], ["Meter valid %", "9.1", "21.8", "80.8"], ["Rhyme valid %", "36.9", "56.9", "81.6"], ["BiLSTM bayts %", "81.8", "87.4", "94.1"], ["Strict, no margin %", "9.5", "22.1", "74.0"], ["Strict, binding %", "2.9", "8.2", "19.3"]], 5.3, 1.2, 4.2, [1.7, 0.7, 0.95, 0.85], { size: 11, rowH: 0.34 });
+  box(s, 0.5, 4.45, 9, 0.55, "Against best-of-4: +51.2 points [49.3, 53.0] with half the tokens; McNemar 1,867 vs 86", { fill: INK, color: WHITE, size: 14, round: true });
+}
+
+// ================================================================== 24b M4 development sweep
+{
+  const s = content("M4 development sweep: 400 eval prompts", "The development sweep ran on 400 seeded eval prompts. The 16-sample run gives I0 and best-of-2, 4, 8 and 16. The six search runs differ in the number of candidates per round and the number of rounds. All search runs with eight tries per half-line, k1 r8, k4 r2 and k8 r1, reach 66 to 68 percent; four tries give 41 to 45 percent. The pre-registered rule takes the search run with the highest strict validity within the token budget of best-of-4. K4 r2 used 656 tokens, above the 614 of best-of-4, so the rule chose k1 r8, which used only 318. The run checked in binding mode, k4 r2 b, trades letters validity, 41 percent, for binding validity, 50.5 percent against 22.5 percent for the same settings checked in letters mode.", "M4");
+  const labs = ["I0", "BoN-2", "BoN-4", "BoN-8", "BoN-16", "k1 r4", "k1 r8", "k4 r1", "k4 r2", "k8 r1", "k4 r2 b"];
+  s.addChart(pres.charts.BAR, [
+    { name: "Best-of-N", labels: labs, values: [5.5, 11.0, 16.0, 25.5, 36.8, 0, 0, 0, 0, 0, 0] },
+    { name: "Hemistich search", labels: labs, values: [0, 0, 0, 0, 0, 45.0, 66.5, 41.2, 68.0, 68.2, 41.0] },
+  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 6.2, h: 3.9, barDir: "col", barGrouping: "stacked", chartColors: [MUTED, TEAL], showValue: true, dataLabelPosition: "inEnd", dataLabelColor: WHITE, dataLabelFormatCode: "0;;;", valAxisMaxVal: 80, valAxisMinVal: 0, showLegend: true, legendPos: "b", showTitle: true, title: "Strictly valid, letters mode (%), 400 eval prompts", barGapWidthPct: 40 }));
+  table(s, [["Run", "Tokens", "Strict %"], ["I0", "157", "5.5"], ["Best-of-4", "614", "16.0"], ["k1 r4", "271", "45.0"], ["k1 r8 (chosen)", "318", "66.5"], ["k4 r2", "656", "68.0"], ["k8 r1", "1,196", "68.2"], ["k4 r2 b: binding", "673", "50.5"]], 6.8, 1.2, 2.7, [1.4, 0.65, 0.65], { size: 11, rowH: 0.33 });
+  text(s, "Chosen by the pre-registered rule: highest strict validity within the budget of best-of-4.", 6.8, 4.15, 2.7, 0.9, { size: 11, color: MUTED });
+}
+
+// ================================================================== 24c M4 length, quality, cost
+{
+  const s = content("M4: where search helps, what it costs, and quality", "By requested length, the single sample and best-of-4 fall to nearly zero for long poems: best-of-4 gets 0.2 percent of the 11 to 20 bayt poems right. The search stays at 66 percent for them, because it checks every half-line as it writes. The cost: the search needs 11.9 GPU seconds per prompt against 9.1 for best-of-4 and 2.3 for one sample, because it re-encodes the context for every half-line: 3,588 context tokens per prompt against 731. It generates half the tokens of best-of-4, so a production implementation with prefix caching would be cheaper. The quality measures do not change: distinct-2 82.4 against 82.4 to 82.6, repeated half-lines 0.8 against 1.0 percent, copying from the training poems 0.12 percent for all. About 34 percent of the search poems contain a half-line where no candidate passed, and those are not valid; the first candidate passes 60 percent of the time. The judge-based quality study, M6, is still pending.", "M4");
+  s.addChart(pres.charts.LINE, [
+    { name: "I0", labels: ["1-3", "4-6", "7-10", "11-20"], values: [10.61, 1.74, 0.63, 0.0] },
+    { name: "Best-of-4", labels: ["1-3", "4-6", "7-10", "11-20"], values: [30.22, 5.96, 2.11, 0.19] },
+    { name: "Search k1 r8", labels: ["1-3", "4-6", "7-10", "11-20"], values: [70.02, 63.48, 65.75, 66.17] },
+  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 4.9, h: 3.9, chartColors: [MUTED, GOLD, TEAL], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6, valAxisMinVal: 0, valAxisMaxVal: 80, showLegend: true, legendPos: "b", showTitle: true, title: "Strictly valid by requested length, test (%)" }));
+  table(s, [["Test split", "I0", "Best-of-4", "Search"], ["GPU s per prompt", "2.3", "9.1", "11.9"], ["Context tokens encoded", "183", "731", "3,588"], ["Distinct-2", "82.6", "82.4", "82.4"], ["Repeated half-lines %", "1.03", "0.79", "0.80"], ["Copied from train %", "0.12", "0.12", "0.12"], ["First candidate passes %", "-", "-", "59.6"], ["Poems with a forced half-line %", "-", "-", "34.4"]], 5.5, 1.2, 4.0, [1.75, 0.6, 0.85, 0.8], { size: 11, rowH: 0.38 });
+}
+
+// ================================================================== 24d M4 predicted vs measured
+{
+  const s = content("M4: what was predicted, and what was measured", "Most of the pre-registered predictions held. The single sample, best-of-N and the search runs all fall inside the predicted ranges, and the difference between the chosen search run and the matched best-of-N, 51.2 points, is inside the predicted plus 25 to plus 70 points. Best-of-2 on the eval subset is 11.0 percent, at the lower edge of 11 to 17. Two predictions did not hold exactly: the BiLSTM bayts on target for the search runs were predicted at 96 to 99 percent and were 91.8 to 94.7, and the single sample was predicted at about 95 percent but is 78 to 82, because the adapter generated here is E1, whose BiLSTM score is lower than the released poems. The quality measures stayed within the predicted bounds, and the repeated half-lines went down.", "M4");
+  table(s, [["Quantity (letters, margin 1.5)", "Predicted", "Measured", ""],
+    ["I0 strictly valid (eval)", "5 to 14%", "5.5%", { text: "held", options: { color: GREEN, bold: true } }],
+    ["Best-of-2 / 4 / 8 / 16", "11-17 / 15-28 / 18-40 / 20-51%", "11.0 / 16.0 / 25.5 / 36.8%", { text: "held", options: { color: GREEN, bold: true } }],
+    ["Search, 4 tries per half-line", "25 to 75%", "45.0% (k1 r4), 41.2% (k4 r1)", { text: "held", options: { color: GREEN, bold: true } }],
+    ["Search, 8 tries per half-line", "50 to 96%", "66.5 / 68.0 / 68.2%", { text: "held", options: { color: GREEN, bold: true } }],
+    ["Search minus matched best-of-N (test)", "+25 to +70 points", "+51.2 [49.3, 53.0]", { text: "held", options: { color: GREEN, bold: true } }],
+    ["BiLSTM bayts on target, search", "96 to 99%", "91.8 to 94.7%", { text: "below", options: { color: RED, bold: true } }],
+    ["Distinct-2, repeated, copied lines", "within a few points of I0", "within 0.4 points; 0.8 vs 1.0%; 0.12%", { text: "held", options: { color: GREEN, bold: true } }]], 0.5, 1.15, 9, [3.0, 2.2, 3.1, 0.7], { size: 12, rowH: 0.42, align: "left" });
+  box(s, 0.5, 4.65, 9, 0.4, "H4 supported. H5 supported: the gain also holds under the BiLSTM metric, with no margin and in binding mode.", { fill: INK, color: WHITE, size: 13, round: true });
 }
 
 // ================================================================== 25 M5 idea (diagram)
@@ -523,14 +559,29 @@ let n = 0;
   text(s, "Checkpoint every 10 minutes and every 200 steps; the best one is kept by evaluation loss.", 5.1, 4.2, 4.4, 0.7, { size: 12, color: MUTED });
 }
 
-// ================================================================== 27 M5 status & predictions
+// ================================================================== 27 M5 results (partial 2a)
 {
-  const s = content("M5: predictions and where the run stands", "These are the pre-registered predictions for M5, each against the baseline E3. The rhyme letter as requested should rise a lot because it is named in the prompt. The rhyme pass rate rises less, because the vowel, ridf and taasis checks still apply. Meter is not targeted, so bayts on meter should stay within a few points. The training of 2a on an L4 GPU is slow, and a partial checkpoint at about 47 percent can be used to verify the pipeline; its poems are then stored under a separate system name so they are never mistaken for the finished model.", "M5");
-  table(s, [["Quantity", "2a minus E3", "2c round 1 minus 2a"], ["Rhyme letter as requested", "+45 to +80 points", "+0 to +10"], ["Rhyme check passes", "+5 to +25", "+3 to +15"], ["Strictly valid", "+1 to +8", "+3 to +15"], ["Bayts on meter", "within 3 points", "+2 to +10"], ["Diversity (distinct-2)", "within 3 points", "-5 to +1"]], 0.5, 1.2, 5.8, [2.4, 1.7, 1.7], { size: 12, rowH: 0.42 });
-  box(s, 6.5, 1.2, 3.0, 3.75, "", { fill: TINT, round: true });
-  text(s, "Status", 6.7, 1.3, 2.6, 0.3, { size: 15, bold: true, color: TEAL });
-  bullets(s, ["Labels and 2a data built", "2a training started on an L4; stopped at about 47% to check the pipeline", "Partial checkpoints are usable and labelled as partial", "Full training and test results pending"], 6.7, 1.7, 2.65, 3.2, { size: 12, gap: 4 });
-  text(s, "Decision rule: go on to 2b and 2c only if 2a beats E3 on strict validity or rhyme with a 95% interval above 0 and quality is not worse.", 0.5, 3.95, 5.8, 1.0, { size: 12, color: MUTED });
+  const s = content("M5 result so far: 2a at about 47% of training", "These are the results of variant 2a, evaluated on a checkpoint at step 2000, about 47 percent of the 4,236 steps, so the training is incomplete. The comparison is against E3, the same recipe without the rhyme field, on the same 3,481 test prompts with one sample each. The rhyme letter that is named in the prompt is followed: the share of poems with the requested rawi goes from 35.9 to 80.4 percent, a gain of 44.5 points with an interval from 42.5 to 46.3. The rhyme pass rate goes up by 5.9 points, from 37.5 to 43.4. Strict validity does not change: 5.6 against 5.3, difference 0.3 with an interval that includes zero, and the meter is slightly lower, as expected since meter is not targeted. The quality measures got worse than the bounds fixed in advance: distinct-2 fell by 5.3 points against a bound of 3 and repeated half-lines rose by 1.75 points against a bound of 1. By the decision rule, this partial 2a does not go on to 2b and 2c, but the training is incomplete, so this is a partial result.", "M5");
+  s.addChart(pres.charts.BAR, [
+    { name: "E1 released", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [37.2, 36.3, 5.2] },
+    { name: "E3 re-trained", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [35.9, 37.5, 5.3] },
+    { name: "2a (step 2000)", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [80.4, 43.4, 5.6] },
+  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 5.2, h: 3.9, barDir: "col", barGrouping: "clustered", chartColors: [MUTED, GOLD, TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 100, valAxisMinVal: 0, showLegend: true, legendPos: "b", showTitle: true, title: "Test split, one sample per prompt (%)", barGapWidthPct: 40 }));
+  table(s, [["2a minus E3 (points)", "Difference [95% CI]"], ["Requested rawi followed", "+44.5 [42.5, 46.3]"], ["Rhyme check passes", "+5.9 [4.0, 7.8]"], ["Strictly valid", "+0.3 [-0.6, 1.2]"], ["Meter", "-1.1 [-2.3, 0.2]"], ["BiLSTM bayts", "-1.5 [-2.8, -0.3]"], ["Distinct-2", "-5.3 (bound 3)"], ["Repeated half-lines", "+1.75 (bound 1)"]], 5.8, 1.2, 3.7, [2.0, 1.7], { size: 11, rowH: 0.36 });
+}
+
+// ================================================================== 27b M5 reading
+{
+  const s = content("M5: what the partial result says", "The first lesson is that naming the rhyme letter works as a control: the model follows it in 80 percent of poems, against 36 percent without the request. The second is that this helps rhyme mostly for short and medium poems. By length, the rhyme pass rate goes from 54.6 to 63.4 percent for 1 to 3 bayts and from 16.3 to 23.5 for 7 to 10 bayts, but not for the longest poems. The third is that strict validity does not improve, because meter and length are not targeted by 2a, which is what 2b and 2c are meant to change. The fourth is the price in diversity, which is probably linked to the unfinished training or to the added prompt line, and which needs to be watched. E1 and E3 are again indistinguishable, McNemar p 0.9. The numbers need the finished training before they can be compared to the pre-registered predictions.", "M5");
+  const cards = [["Rhyme letter control works", GREEN, "80.4% of 2a poems use the requested rawi, against 35.9% for E3"], ["Rhyme gains are partial", AMBER, "Rhyme check: 54.6 to 63.4% (1-3 bayts), 16.3 to 23.5% (7-10 bayts), no gain at 11-20"], ["Validity does not move", RED, "Strictly valid 5.6% vs 5.3%: meter and length are not targeted by 2a"], ["Diversity drops", RED, "Distinct-2 76.8 vs 82.1; repeated half-lines 3.3% vs 1.5%"]];
+  cards.forEach((c, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 0.5 + col * 4.6, y = 1.2 + row * 1.7;
+    box(s, x, y, 4.4, 1.55, "", { fill: TINT, round: true });
+    box(s, x + 0.15, y + 0.12, 2.6, 0.36, c[0], { fill: c[1], line: c[1], color: WHITE, bold: true, size: 12, round: true });
+    text(s, c[2], x + 0.15, y + 0.6, 4.1, 0.9, { size: 13 });
+  });
+  box(s, 0.5, 4.65, 9, 0.4, "Status: 2a stopped at step 2000 of 4,236. 2b, 2c and the finished 2a are pending.", { fill: INK, color: WHITE, size: 13, round: true });
 }
 
 // ================================================================== 28 M6 pending
@@ -568,16 +619,17 @@ let n = 0;
 
 // ================================================================== 30 hypotheses summary
 {
-  const s = content("Summary: what is established and what is pending", "Three measurement hypotheses are supported: the verifier and the classifier disagree strongly on generated poems, the released poems are far less valid than human poems, and validity falls with length. The five improvement hypotheses are pending their runs, and their predictions are fixed in the repository. The reproduction of the published numbers is partial.", "Wrap-up");
+  const s = content("Summary: what is established and what is pending", "The measurement hypotheses and the first improvement idea are now supported by data. H1 to H3: the verifier and the classifier disagree strongly on generated poems, the released poems are far less valid than human poems, and validity falls with length. H4 and H5: the hemistich search beats best-of-N at equal compute, also under the BiLSTM metric and in binding mode. H6 is partly supported by the partial 2a: the rhyme letter is followed and the rhyme pass rate rises, but quality measures worsen. H7 and H8 are pending: 2c needs the finished 2a and 2b, and quality needs M6. The reproduction of the published numbers is partial.", "Wrap-up");
   table(s, [["", "Claim", "Status"],
     ["R1, R2", "E0 and E2 reproduce the published numbers", { text: "Reproduced", options: { color: GREEN, bold: true } }],
     ["R3, R4", "E1 / E3 do not reproduce meter (80.2% / 78.6% vs 95.2%); lengths match", { text: "Not reproduced", options: { color: RED, bold: true } }],
     ["H1", "Verifier-classifier gap: 41.6 points (Shaer) vs 15.2 (human)", { text: "Supported", options: { color: GREEN, bold: true } }],
-    ["H2", "Strictly valid: 9.0% vs 54.9% human, McNemar p < 0.001", { text: "Supported", options: { color: GREEN, bold: true } }],
-    ["H3", "Validity falls with length; odds shrink at every bucket", { text: "Supported", options: { color: GREEN, bold: true } }],
-    ["H4, H5", "Search beats matched best-of-N; gain holds under BiLSTM and binding", { text: "Pending (M4 analysis)", options: { color: AMBER, bold: true } }],
-    ["H6, H7", "2a raises rhyme; 2c adds validity", { text: "Pending (M5)", options: { color: AMBER, bold: true } }],
-    ["H8", "Quality within bounds (judge, diversity, copying)", { text: "Pending (M6)", options: { color: AMBER, bold: true } }]], 0.5, 1.15, 9, [0.9, 5.9, 2.2], { size: 12, rowH: 0.42, align: "left" });
+    ["H2", "Strictly valid: 9.0% vs 54.9% human; E1 5.2%, E3 5.3%; McNemar p < 0.001", { text: "Supported", options: { color: GREEN, bold: true } }],
+    ["H3", "Validity falls with length, much faster for generated poems", { text: "Supported", options: { color: GREEN, bold: true } }],
+    ["H4", "Search 67.3% vs best-of-4 16.2% at half the tokens: +51.2 points [49.3, 53.0]", { text: "Supported", options: { color: GREEN, bold: true } }],
+    ["H5", "Gain also under BiLSTM (94.1 vs 87.4%), no margin (74.0 vs 22.1%), binding (19.3 vs 8.2%)", { text: "Supported", options: { color: GREEN, bold: true } }],
+    ["H6", "2a raises rhyme: rawi followed 80.4 vs 35.9%, rhyme pass +5.9; quality bounds missed (partial run)", { text: "Partly (training at 47%)", options: { color: AMBER, bold: true } }],
+    ["H7, H8", "2c adds validity; quality (judge, human) within bounds", { text: "Pending (M5, M6)", options: { color: AMBER, bold: true } }]], 0.5, 1.1, 9, [0.9, 6.0, 2.1], { size: 11, rowH: 0.4, align: "left" });
 }
 
 // ================================================================== 31 limitations & next
@@ -585,17 +637,17 @@ let n = 0;
   const s = content("Limitations and next steps", "The main limitations are that the rule tables have not been signed off by a prosodist, that the corpus contains typing errors and wrong labels, which makes strict rates on human poems lower bounds, and that the margin rule sometimes rejects a correct line when a more common reading of a word scans in another meter. The next steps are to analyse the M4 results, finish the 2a training and test generation, decide on 2b and 2c, recruit an expert for M2 and run the judge and the human study for M6.", "Wrap-up");
   box(s, 0.5, 1.15, 4.4, 3.8, "", { fill: TINT, round: true });
   text(s, "Limitations", 0.7, 1.25, 4.0, 0.3, { size: 15, bold: true, color: RED });
-  bullets(s, ["No expert sign-off of the rule tables yet (M2)", "Corpus noise: typos, wrong labels; human rates are lower bounds", "The margin rule can reject a correct line on bare text", "Rhyme in M0 is a heuristic, not the verifier", "E1 / E3 meter gap unexplained"], 0.7, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
+  bullets(s, ["No expert sign-off of the rule tables yet (M2)", "Corpus noise: typos, wrong labels; human rates are lower bounds", "The margin rule can reject a correct line on bare text", "Rhyme in M0 is a heuristic, not the verifier", "E1 / E3 meter gap unexplained; E2 differs between two files on Drive"], 0.7, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
   box(s, 5.1, 1.15, 4.4, 3.8, "", { fill: TINT, round: true });
   text(s, "Next steps", 5.3, 1.25, 4.0, 0.3, { size: 15, bold: true, color: GREEN });
-  bullets(s, ["Analyse M4: search against matched best-of-N, with intervals", "Finish 2a training; test generation and report; then decide on 2b and 2c", "Recruit a prosodist for M2: gold set and sign-off", "M6: judge dry run, then paid run; human study", "Write up: reproduction note, validity audit, improvements"], 5.3, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
+  bullets(s, ["Write up M4: the search against best-of-N, now with intervals", "Finish 2a training (it is at 47%); re-run the test generation and report; then decide on 2b and 2c", "Recruit a prosodist for M2: gold set and sign-off", "M6: judge dry run, then paid run; human study", "Write up: reproduction note, validity audit, improvements"], 5.3, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
 }
 
 // ================================================================== 32 closing
 {
-  const s = dark("To close: Shaer's published meter metric is faithful to its released poems but measures something weaker than metrical correctness. A rule-based verifier shows that fewer than one released poem in ten is fully correct, and long poems almost never are. The verifier opens the door to the two improvements, M4 and M5, which are being measured now. Thank you; questions.", "Close");
+  const s = dark("To close: Shaer's published meter metric is faithful to its released poems but measures something weaker than metrical correctness. A rule-based verifier shows that fewer than one released poem in ten is fully correct, and long poems almost never are. Used while the model writes, the verifier raises strict validity from 16 to 67 percent at half the tokens of best-of-4. Training on the rhyme letter makes the model follow the requested rhyme, but the run is still partial. Thank you; questions.", "Close");
   s.addText("A classifier asks which meter is closest.", { x: 0.7, y: 1.3, w: 8.6, h: 0.7, fontFace: HF, fontSize: 28, color: WHITE, margin: 0, isTextBox: true, objectName: "Title" });
-  s.addText("A verifier asks whether every half-line, rhyme and length is right, and says where it is not.", { x: 0.7, y: 2.2, w: 8.4, h: 1.2, fontFace: HF, fontSize: 24, color: GOLD, margin: 0, isTextBox: true });
+  s.addText("A verifier asks whether every half-line, rhyme and length is right, says where it is not, and can guide the model: 16% to 67% valid.", { x: 0.7, y: 2.2, w: 8.4, h: 1.2, fontFace: HF, fontSize: 24, color: GOLD, margin: 0, isTextBox: true });
   s.addText("Questions", { x: 0.7, y: 4.5, w: 4, h: 0.5, fontFace: BF, fontSize: 18, color: "CADCE3", margin: 0, isTextBox: true });
 }
 
