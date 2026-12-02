@@ -63,6 +63,14 @@ function arrow(s, x1, y1, x2, y2, color) {
   const dx = x2 - x1, dy = y2 - y1;
   s.addShape(pres.ShapeType.line, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(dx), h: Math.abs(dy), flipH: dx < 0, flipV: dy < 0, line: { color: color || MUTED, width: 1.75, endArrowType: "triangle" }, objectName: "Arrow" });
 }
+function poly(s, pts, color) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+    const last = i === pts.length - 2;
+    s.addShape(pres.ShapeType.line, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), flipH: x2 < x1, flipV: y2 < y1, line: Object.assign({ color: color || MUTED, width: 1.75 }, last ? { endArrowType: "triangle" } : {}), objectName: "Arrow" });
+  }
+}
+const GREYBOX = "D5DEE3";
 function text(s, t, x, y, w, h, o = {}) {
   s.addText(t, { x, y, w, h, fontFace: o.font || BF, fontSize: o.size || 14, color: o.color || TEXT, bold: !!o.bold, italic: !!o.italic, align: o.align || "left", valign: o.valign || "top", margin: 0, isTextBox: true, paraSpaceAfter: o.gap === undefined ? 0 : o.gap, rtlMode: !!o.rtl, charSpacing: o.cs });
 }
@@ -332,6 +340,54 @@ let n = 0;
   pill(s, 5.4, 3.17, 1.2, "Idea 2", GOLD);
   text(s, "Self-training (M5)", 5.4, 3.55, 3.9, 0.35, { size: 14, bold: true });
   text(s, "Name the rhyme letter of each poem in its training prompt, so the model learns to follow a requested rhyme.", 5.4, 3.95, 3.9, 0.95, { size: 13 });
+}
+
+// ================================================================== 12b idea 1 diagram
+{
+  const s = content("Idea 1: the verifier inside the generation loop", "This diagram contrasts the released Shaer model with our change. At the top, the model reads the prompt and writes the whole poem in one pass; nothing checks the meter, the rhyme or the length. Below, the model is exactly the same: Yehia-7B-preview with the released Shaer adapter, in grey. What we add is in colour. The poem is written one half-line at a time. The prompt plus the lines accepted so far goes to the model, which samples a candidate half-line. Our verifier, from M1, checks the candidate against the whole poem so far: the meter and form, the allowed arud and darb pair, the same darb as the earlier bayts, the rhyme letter fixed by the first bayt, and no repeated rhyme word. If the candidate adds no new defect, it is accepted and appended to the poem, and the loop continues with the next half-line. If it does, the model samples again, up to R rounds; if no candidate passes, the one with the fewest defects is kept. After exactly the requested number of half-lines, the poem is finished. The model itself is never retrained.", "Method overview");
+  text(s, "Shaer as released (E1)", 0.5, 1.05, 3.0, 0.28, { size: 12, bold: true, color: MUTED });
+  box(s, 0.5, 1.35, 1.7, 0.62, "Prompt", { fill: GREYBOX, size: 12 });
+  box(s, 2.5, 1.35, 2.3, 0.62, "Yehia-7B + Shaer adapter", { fill: GREYBOX, size: 12, bold: true });
+  box(s, 5.1, 1.35, 1.9, 0.62, "Whole poem", { fill: GREYBOX, size: 12 });
+  arrow(s, 2.2, 1.66, 2.5, 1.66); arrow(s, 4.8, 1.66, 5.1, 1.66);
+  text(s, "One pass, no check: meter, rhyme and length can break", 7.2, 1.35, 2.3, 0.62, { size: 11, color: RED, valign: "middle" });
+  box(s, 0.5, 2.1, 0.22, 0.2, "", { fill: GREYBOX }); text(s, "unchanged Shaer model", 0.8, 2.08, 2.0, 0.25, { size: 10, color: MUTED });
+  box(s, 2.9, 2.1, 0.22, 0.2, "", { fill: TEAL }); text(s, "our addition (in colour)", 3.2, 2.08, 2.0, 0.25, { size: 10, color: MUTED });
+  // ours: main row
+  box(s, 0.5, 2.5, 1.7, 0.85, "Prompt + lines accepted so far", { fill: GOLD, size: 11, bold: true, color: INK });
+  box(s, 2.5, 2.5, 1.9, 0.85, "Yehia-7B + same adapter (unchanged)", { fill: GREYBOX, size: 11, bold: true });
+  box(s, 4.65, 2.5, 1.5, 0.85, "k candidate half-lines, sampled", { fill: GREYBOX, size: 11 });
+  box(s, 6.45, 2.5, 3.05, 1.45, "", { fill: TEAL, round: true });
+  text(s, "Verifier (M1)", 6.6, 2.55, 2.8, 0.28, { size: 13, bold: true, color: WHITE });
+  text(s, "meter and form\narud / darb pair, same darb\nrhyme letter fixed by bayt 1\nno repeated rhyme word\nAdds no new defect?", 6.6, 2.85, 2.8, 1.05, { size: 11, color: WHITE });
+  arrow(s, 2.2, 2.92, 2.5, 2.92); arrow(s, 4.4, 2.92, 4.65, 2.92); arrow(s, 6.15, 2.92, 6.45, 2.92);
+  // outcomes
+  box(s, 4.5, 4.25, 2.7, 0.75, "No: sample again (up to R rounds), then keep the fewest defects", { fill: AMBER, color: WHITE, size: 11, round: true });
+  box(s, 7.5, 4.25, 2.0, 0.75, "Yes: keep the line, add it to the poem", { fill: GREEN, color: WHITE, size: 11, round: true });
+  arrow(s, 7.0, 3.95, 7.0, 4.25, MUTED); arrow(s, 8.9, 3.95, 8.9, 4.25, MUTED);
+  poly(s, [[4.5, 4.62], [3.45, 4.62], [3.45, 3.35]], AMBER);
+  poly(s, [[8.5, 5.0], [8.5, 5.12], [1.35, 5.12], [1.35, 3.35]], GREEN);
+  text(s, "next half-line, until exactly n are written", 1.5, 4.68, 2.4, 0.4, { size: 10, color: GREEN });
+}
+
+// ================================================================== 12c idea 2 diagram
+{
+  const s = content("Idea 2: the rhyme letter in the training prompt", "This diagram contrasts the released Shaer recipe with our change. At the top, the recipe that gave E3: the corpus poems with their prompts train a QLoRA adapter on Yehia-7B-preview, and at test time the prompt does not mention a rhyme. Below, the model, the recipe and the number of steps are exactly the same, in grey. What changes is the data, in colour. The verifier from M1 reads every poem of the corpus and finds its rhyme letter, the rawi. Every training prompt then gets one extra line, rhyme letter followed by that letter, before the topic line. The poem itself is unchanged. The training is the baseline recipe. At test time the prompt asks for the rhyme letter of the human poem written for the same prompt, and the model writes one ordinary sample, with no search and no selection. We compare it with E3 on the same 3,481 prompts, and measure how often the requested rhyme letter is followed. In this study it was trained to about 47 percent.", "Method overview");
+  text(s, "Shaer recipe (E3)", 0.5, 1.05, 3.0, 0.28, { size: 12, bold: true, color: MUTED });
+  const w = 1.64, g = 0.2;
+  const top = ["Corpus poems with their prompts", "QLoRA training (baseline recipe)", "Adapter E3", "Test prompt, no rhyme requested", "One sample per prompt"];
+  top.forEach((t, i) => { const x = 0.5 + i * (w + g); box(s, x, 1.35, w, 0.7, t, { fill: GREYBOX, size: 11, bold: i === 1 }); if (i < 4) arrow(s, x + w, 1.7, x + w + g, 1.7); });
+  box(s, 0.5, 2.25, 0.22, 0.2, "", { fill: GREYBOX }); text(s, "unchanged: model, recipe, steps", 0.8, 2.23, 2.4, 0.25, { size: 10, color: MUTED });
+  box(s, 3.4, 2.25, 0.22, 0.2, "", { fill: TEAL }); text(s, "our addition (in colour)", 3.7, 2.23, 2.0, 0.25, { size: 10, color: MUTED });
+  text(s, "Idea 2: variant 2a", 0.5, 2.6, 3.0, 0.28, { size: 12, bold: true, color: TEAL });
+  const bot = [["Corpus poems", GREYBOX, INK], ["Verifier (M1): rhyme letter (rawi) of each poem", TEAL, WHITE], ["Prompt + new line 'rhyme letter: X', same poem", GOLD, INK], ["Same QLoRA training and model (unchanged)", GREYBOX, INK], ["Adapter 2a", GREYBOX, INK]];
+  bot.forEach((b, i) => { const x = 0.5 + i * (w + g); box(s, x, 2.95, w, 0.95, b[0], { fill: b[1], color: b[2], size: 11, bold: i === 1 || i === 2 }); if (i < 4) arrow(s, x + w, 3.42, x + w + g, 3.42); });
+  poly(s, [[0.5 + 4 * (w + g) + w / 2, 3.9], [0.5 + 4 * (w + g) + w / 2, 4.15]], MUTED);
+  box(s, 5.3, 4.15, 4.2, 0.62, "Test: the prompt asks for the rhyme letter of the human poem; one sample; compare with E3", { fill: GOLD, size: 11, color: INK, bold: true, round: true });
+  box(s, 0.5, 4.15, 4.5, 0.62, "", { fill: INK, round: true });
+  text(s, "The only change to the data, one added line:", 0.65, 4.18, 4.2, 0.25, { size: 10, color: "CADCE3" });
+  text(s, "حرف الروي: ر", 0.65, 4.42, 4.2, 0.32, { size: 16, color: GOLD, font: AR, align: "right", rtl: true });
+  text(s, "Same model, same recipe, same 4,236 steps: only the training data changes", 0.5, 4.88, 9, 0.25, { size: 11, color: MUTED });
 }
 
 // ================================================================== 13 M0
