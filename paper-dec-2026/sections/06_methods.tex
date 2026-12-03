@@ -1,0 +1,171 @@
+\section{Methodology}
+\label{sec:methods}
+
+Figure~\ref{fig:pipeline} shows the study. Each step uses the outputs of the one before it. We name the steps M0, M1, M3,
+M4 and M5; M2 (an expert gold set) and M6 (a quality study) are planned and not part of this paper
+(Sections~\ref{sec:limits} and~\ref{sec:future}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,node distance=6mm and 6mm,
+  box/.style={draw=teal!70!black,fill=teal!6,rounded corners=2pt,minimum height=9mm,align=center,inner sep=4pt,text width=2.55cm},
+  base/.style={draw=human,fill=gray!10,rounded corners=2pt,minimum height=9mm,align=center,inner sep=4pt,text width=2.55cm},
+  idea/.style={draw=gold!80!black,fill=gold!8,rounded corners=2pt,minimum height=9mm,align=center,inner sep=4pt,text width=3.6cm},
+  arr/.style={-{Stealth[length=2mm]},thick,color=ink}]
+  \node[base] (e) {Baseline\\E0--E3\\(Shaer)};
+  \node[box,right=of e] (m0) {M0\\Headroom audit};
+  \node[box,right=of m0] (m1) {M1\\Prosody verifier};
+  \node[box,right=of m1] (m3) {M3\\Strict re-scoring};
+  \node[idea,below=8mm of m1,xshift=-2.2cm] (m4) {M4: use the verifier \emph{while writing}\\(hemistich search vs.\ best-of-$N$)};
+  \node[idea,below=8mm of m3,xshift=-2.2cm] (m5) {M5: use the verifier \emph{in training}\\(rhyme letter in the prompt, 2a)};
+  \draw[arr] (e)--(m0); \draw[arr] (m0)--(m1); \draw[arr] (m1)--(m3);
+  \draw[arr] (m1)--(m4); \draw[arr] (m3)--(m5); \draw[arr] (m3.south west)--(m4.north east);
+\end{tikzpicture}
+\caption{The study. A baseline is reproduced (E0--E3), audited with simple checks (M0), judged by a rule-based verifier
+(M1, M3), and the verifier is then used to improve generation (M4) and training (M5).}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{M0: a first audit with simple checks}
+\label{sec:m0}
+Before building anything, we asked how much room for improvement the released poems leave. M0 uses only simple, transparent
+checks on the written text: the number of hemistichs against the request; the share of bayts that the BiLSTM puts in
+the requested meter; a written-form heuristic for the rhyme (whether the last letter of each bayt, after removing common
+endings, is the same); and how many vowel marks the text carries. The heuristics for rhyme are rough, so we read them
+against the same heuristic applied to the human poems.
+
+\subsection{M1: a formal prosody verifier}
+\label{sec:m1}
+M1 is the core of the work. Given a poem, a requested meter and form, it decides whether every hemistich scans, whether
+every bayt is a permitted pair, whether the rhyme holds and whether the length is right. It is written in plain Python.
+Its only learned part is a table of word pronunciations counted from the training poems. It has six parts.
+
+\paragraph{1. Rule tables.} The eight feet are built from the sabab and watad units. Every \emph{zi\d{h}\=af} is an
+operation on letter positions, and may only touch the second letter of a sabab. Every \emph{\textquotesingle illa} is an
+operation on the last foot. Meter patterns are \emph{derived} by applying these operations and never typed by hand. The
+result is 16 meters, 26 forms and 1,867 hemistich patterns. The tables were checked against two open implementations and
+52 textbook equalities.
+
+\paragraph{2. From text to a 1/0 string.} Each written word is turned into the set of \texttt{1}/\texttt{0} readings its
+spelling allows (article and sun letters, connecting hamza, shadda, nunation, long vowels, hidden alifs, pronoun
+lengthening, word boundaries). Written vowel marks can be treated in two ways. In \emph{letters mode} they are ignored and
+only the letters are tested, which is fair to a model that writes the right words with wrong vowel marks. In
+\emph{binding mode} the written marks count, which is stricter. We use letters mode for our main numbers and
+binding mode as a second view.
+
+\paragraph{3. A pronunciation prior.} Undiacritised Arabic allows many readings, and with too many readings almost any
+line can be forced into some meter. We therefore count, for every bare word in the \emph{training} poems, how often each
+reading is used when its poem is scanned in its labelled meter. The cost of a reading $r$ of word $w$ is
+$c(r\mid w) = -\log \hat P(r\mid w)$, and the cost of an analysis of a hemistich is the sum over its words.
+
+\paragraph{4. Scansion and the margin.} A dynamic programme walks over the words and over all 1,867 patterns at once. A
+hemistich $h$ is accepted in meter $m$, form $f$ and position $s$ (first or second half) when
+\begin{equation}
+C^{*}_{m,f,s}(h) \le C_{\max}
+\quad\text{and}\quad
+C^{*}_{m,f,s}(h) - C^{*}_{\ast,s}(h) \le \delta ,
+\label{eq:accept}
+\end{equation}
+where $C^{*}_{m,f,s}(h)$ is the cost of the cheapest analysis in the requested meter and $C^{*}_{\ast,s}(h)$ the cost of
+the cheapest analysis in any meter. The cap $C_{\max}=6.0$ rejects very implausible readings, and the \emph{margin}
+$\delta=1.5$ says: a line may be read in the requested meter only if that reading is not much less natural than its
+most natural reading in any meter. The margin was set on the evaluation split, and Section~\ref{sec:res-measure} shows
+how the results change with it. When a hemistich fails, the verifier reports the nearest pattern, the number of edits to
+reach it and the foot where the first edit falls.
+
+\paragraph{5. Bayts and poems.} A bayt is valid when both halves are accepted and their \textquotesingle ar\=u\d{d} and
+\d{d}arb form a permitted pair. If the halves fail separately, the bayt is scanned again as one connected line, which
+handles \emph{tadw\={\i}r}. At poem level the \d{d}arb form (and the \textquotesingle ar\=u\d{d} form outside the first
+bayt) must stay the same.
+
+\paragraph{6. Rhyme and length.} The verifier finds the raw\={\i}, its vowel, the ridf and the ta\textquotesingle\={\i}s
+of every bayt and checks them across the poem. Length is the number of hemistichs, and it must equal the request and be
+even.
+
+\paragraph{An example.} For a released Shaer poem, the BiLSTM gives al-K\=amil a probability of 0.997. The verifier finds
+that the first hemistich has no reading in al-K\=amil at all. Its most natural reading scans as al-Bas\={\i}\d{t}, and the
+nearest al-K\=amil pattern is two edits away, with the first edit in the second foot. A run of five moving letters, which
+al-K\=amil never allows, gives it away. This is the kind of line a classifier accepts and a verifier rejects.
+
+\begin{plain}
+The verifier is a checklist, not a learned judge. It can say \emph{no}, it can say \emph{where}, and it needs no GPU.
+Its one soft part, the pronunciation prior, is counted from the training split only, never from the test poems.
+\end{plain}
+
+\subsection{M3: strict re-scoring and control samples}
+\label{sec:m3}
+M3 applies the verifier to every poem of E0, E1 and E3 and to the human poem written for each test prompt (the
+\emph{reference}). For every poem it stores the hemistich verdicts, the BiLSTM verdicts on the same bayts, the rhyme analysis
+and the length, in both modes. Exact checks guard the pipeline: the hemistich counts must equal the scorer's, the
+BiLSTM bayts must align with the verifier's, and the official structural metrics recomputed from our records must equal the
+published scorer's numbers (differences were zero everywhere).
+
+Two \emph{control samples} are built from human poems to show that the verifier can say no. In the \emph{wrong-meter} control every
+human poem is judged against a different meter. In the \emph{mixed-rhyme} control the first half of a poem of four or more
+bayts is joined to the second half of another poem with the same meter but a different raw\={\i}. A good verifier
+should reject almost all of both.
+
+\subsection{M4: verifier-guided hemistich search}
+\label{sec:m4}
+M4 uses the verifier \emph{while the poem is written}. Instead of sampling a whole poem and hoping it is valid, the model writes one hemistich
+at a time. Each candidate is checked against the poem so far and kept only if it adds no new defect: it must scan in
+the requested meter at its position, its bayt must be a permitted pair, it must keep the \d{d}arb form, and from the second
+bayt on it must keep the raw\={\i} and its vowel (Algorithm~\ref{alg:search}). The search has two settings: $k$ candidates
+per round and at most $R$ rounds. If no candidate passes after $R$ rounds, the one with the fewest new defects is kept
+(a \emph{forced} hemistich), and the poem is likely to fail. Because the search stops after exactly $n$ hemistichs, the
+length is correct by construction.
+
+\begin{figure}[t]
+\centering
+\begin{tcolorbox}[colback=gray!4,colframe=human,boxrule=0.4pt,left=6pt,right=6pt,top=4pt,bottom=4pt,width=0.9\textwidth]
+\small
+\textbf{Algorithm 1.} Hemistich search with $k$ candidates per round and at most $R$ rounds.\\[2pt]
+\textbf{Input:} prompt $x$, requested hemistichs $n$, meter $m$, form $f$, model $\pi$, verifier $V$.\\
+\textbf{Output:} a poem $P$ with exactly $n$ hemistichs.
+\begin{enumerate}[label=\arabic*.,nosep,leftmargin=1.6em]
+\item $P \leftarrow$ empty list.
+\item For $j = 1,\dots,n$:
+  \begin{enumerate}[label=(\alph*),nosep,leftmargin=1.6em]
+  \item For round $r = 1,\dots,R$: sample $k$ candidate hemistichs from $\pi(\cdot\mid x,P)$.
+  \item For each candidate $c$: let $d$ be the number of \emph{new} defects that $V$ finds in $P\!\cdot\!c$ compared with $P$.
+        If $d=0$, accept $c$ and go to the next $j$.
+  \item If no candidate was accepted after $R$ rounds, accept the one with the fewest new defects (a \emph{forced} hemistich).
+  \end{enumerate}
+\item Return $P$.
+\end{enumerate}
+\end{tcolorbox}
+\caption{The hemistich search.}
+\label{alg:search}
+\end{figure}
+
+\paragraph{The fair comparison: best-of-$N$.} Search spends extra generation, so it must be compared with something that spends
+the same. \emph{Best-of-$N$} samples $N$ whole poems and keeps the first strictly valid one, otherwise the one with the
+fewest defects. We measure the budget as the number of generated tokens per prompt, rejected candidates included, and
+compare the search with the best-of-$N$ whose budget is at least as large. We call a single sample \textbf{I0}, best-of-$N$
+\textbf{I1}, and the search \textbf{I2}. A development sweep on 400 evaluation prompts tried best-of-1, 2, 4, 8 and 16
+and five search settings; a rule fixed before the test run picked the search setting with the highest strict validity
+inside the budget of best-of-4 ($k=1$, $R=8$). It is then run once on the full test set.
+
+\subsection{M5: telling the model the rhyme letter (variant 2a)}
+\label{sec:m5}
+Shaer's prompt never mentions the rhyme, so the model has to guess it. Variant 2a adds one line to every prompt, before
+the topic: \ar{حرف الروي: ن} (``rhyme letter: n''), where the letter is the raw\={\i} that the verifier finds in the poem
+itself. The training script, data and settings are otherwise those of E3; only the prompt changes. At test time the prompt
+asks for the raw\={\i} of the \emph{human poem} for that prompt, so we can measure whether it was followed. The comparison
+is paired by prompt with E3, and with the released adapter (E1). A decision rule fixed in advance allows the next variants
+(2b, clean training data; 2c, rounds of self-training) only if 2a beats E3 on strict validity or rhyme with a 95\%
+interval above zero and does not lose on diversity or copying. We report the rule but do not run 2b and 2c.
+
+\subsection{Metrics and statistics}
+\label{sec:stats}
+\textbf{Validity metrics.} Strict validity, valid ignoring length, meter, rhyme, exact length, \emph{bayts on meter}, and the
+\emph{no-reading rate}: the share of bayts with a hemistich that has no reading at all in the requested meter, in any
+form and at any cost, so it does not depend on the margin. \textbf{Independent views.} Because the verifier that
+selects poems is also the one that scores them, we also report views it does not control: the BiLSTM (bayts on target,
+conformity and base-meter accuracy), strict validity without any margin, and binding mode.
+\textbf{Quality proxies.} Distinct-$n$~\cite{chen2024diversity} (the share of different word $n$-grams), repeated hemistichs inside a poem,
+the share of different rhyme words, and the share of hemistichs copied from the human reference or from the training
+poems.
+\textbf{Statistics.} All intervals are 95\% percentile bootstrap intervals over prompts~\cite{efron1979bootstrap}
+(1,000 resamples). Two systems are compared \emph{on the same prompts}: we report the paired difference in points with its
+interval, and McNemar's test~\cite{mcnemar1947note} on the counts of prompts that one system gets right and the other wrong.

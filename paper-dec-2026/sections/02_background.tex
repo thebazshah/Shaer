@@ -1,0 +1,81 @@
+\section{Background: Arabic Prosody in Ten Minutes}
+\label{sec:background}
+
+This section gives the minimum needed to read the rest of the paper. Prosody (\emph{\textquotesingle ilm
+al-\textquotesingle ar\=u\d{d}}) is the science of verse rhythm. Its rules were written down by al-Khal\={\i}l and are
+still taught today~\cite{frolov2000classical}.
+
+\subsection{From letters to a rhythm}
+A poem is a list of \emph{bayts}; a bayt has two hemistichs, called the \emph{\d{s}adr} (first half) and the
+\emph{\textquotesingle ajuz} (second half). Prosody does not look at meaning. It looks at how the line \emph{sounds}.
+Each letter, as pronounced, is either \emph{moving} (it carries a short vowel) or \emph{resting} (it carries none,
+for example a long vowel or the end of a closed syllable). We write a moving letter as \texttt{1} and a resting letter
+as \texttt{0}, so every hemistich becomes a string of ones and zeros. Because the scansion works on pronunciation, the
+written text must first be turned into its spoken form: the article before a ``sun letter'' disappears, a doubled
+consonant counts twice, and a final nunation adds an \emph{n}.
+
+\subsection{Feet, meters and permitted changes}
+Short strings of \texttt{1}s and \texttt{0}s are the building blocks. The two smallest are the \emph{sabab} (\texttt{10}
+or \texttt{11}) and the \emph{watad} (\texttt{110} or \texttt{101}). They combine into eight \emph{feet}
+(\emph{taf\={a}\textquotesingle\={\i}l}), for example fa\textquotesingle\=ulun \texttt{11010} and maf\=a\textquotesingle\={\i}lun
+\texttt{1101010}. A \emph{meter} is a fixed sequence of feet. Al-\d{T}aw\={\i}l, the most common meter in the corpus,
+repeats ``fa\textquotesingle\=ulun maf\=a\textquotesingle\={\i}lun'' twice in each hemistich.
+
+Real poets do not follow the ideal pattern exactly. The rules allow small, named changes:
+\begin{itemize}
+\item \emph{zi\d{h}\=af}: a change to a foot that may happen anywhere in the line, such as dropping or quietening the
+second letter of a sabab (for example \emph{qab\d{d}} turns \texttt{1101010} into \texttt{110110});
+\item \emph{\textquotesingle illa}: a change to the \emph{last} foot of a hemistich, which must then be kept in every
+bayt of the poem.
+\end{itemize}
+The last foot of the first hemistich is the \emph{\textquotesingle ar\=u\d{d}} and the last foot of the second is the
+\emph{\d{d}arb}. Each meter allows only certain pairs of the two. A meter may also appear in a shortened \emph{form},
+such as the \emph{majz\=u\textquotesingle} form with one foot fewer per hemistich. Shaer's 21 labels are combinations
+of 13 base meters and these forms.
+
+\begin{table}[t]
+\centering
+\caption{Scansion of one human bayt in al-\d{T}aw\={\i}l (test prompt 22), as produced by our verifier. Both hemistichs
+match the meter once the permitted change \emph{qab\d{d}} is applied to some feet.}
+\label{tab:scan-example}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\d{S}adr & \ar{وَلاحَت لَنا أَبياتُ آلِ مُحَرِّقٍ} \\
+Pattern & \texttt{11010 | 1101010 | 1101 | 110110} \\
+Feet & fa\textquotesingle\=ulun $|$ maf\=a\textquotesingle\={\i}lun $|$ fa\textquotesingle\=ulu (qab\d{d}) $|$ maf\=a\textquotesingle ilun (qab\d{d}) \\
+\midrule
+\textquotesingle Ajuz & \ar{بِها اللُؤمُ ثاوٍ لا يَروحُ وَلا يَغدو} \\
+Pattern & \texttt{11010 | 110110 | 1101 | 1101010} \\
+Feet & fa\textquotesingle\=ulun $|$ maf\=a\textquotesingle ilun (qab\d{d}) $|$ fa\textquotesingle\=ulu (qab\d{d}) $|$ maf\=a\textquotesingle\={\i}lun \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Rhyme}
+Every bayt ends on the same rhyme letter, the \emph{raw\={\i}} (here \ar{د}). Its vowel (the \emph{majr\=a}) must also
+stay the same; changing it is a fault called \emph{iqw\=a\textquotesingle}. Two further rules concern a long vowel just
+before the raw\={\i} (\emph{ridf}) and an alif two letters before it (\emph{ta\textquotesingle\={\i}s}): each must
+appear in every bayt or in none. A poem may also split a word across the two hemistichs (\emph{tadw\={\i}r}), so a
+hemistich does not always scan on its own.
+
+\subsection{What ``valid'' means in this paper}
+We say a poem is \textbf{strictly valid} when all of the following hold:
+\begin{enumerate}
+\item every bayt is in the \emph{requested meter and form}, and its \textquotesingle ar\=u\d{d}/\d{d}arb pair is permitted;
+\item the \textquotesingle ar\=u\d{d} and \d{d}arb forms stay consistent through the poem;
+\item the rhyme check passes (one raw\={\i}, one vowel, ridf and ta\textquotesingle\={\i}s all-or-none);
+\item the poem has \emph{exactly} the requested number of hemistichs, with no odd half-line.
+\end{enumerate}
+We also report \textbf{valid ignoring length} (items 1--3 only), and the share of \textbf{bayts on meter}. When we mean
+the neural classifier's verdict we say so explicitly.
+
+\subsection{How Shaer is evaluated, and why that can mislead}
+Shaer's own metrics are four numbers: \emph{base-meter accuracy} (is the first bayt classified as the requested base
+meter?), \emph{meter conformity} (the BiLSTM's average probability of the requested meter), \emph{exact count accuracy}
+and \emph{count adherence} (how close the number of hemistichs is to the request)~\cite{abbas2026shaer}. The BiLSTM
+was trained to separate the sixteen meters~\cite{abandah2022classifying}. Because it must always choose one meter, a
+broken line that resembles the requested meter is accepted. Because it reads one bayt at a time, it cannot see rhyme
+across the poem. These are not faults of the classifier, which is good at its own task. They are reasons why it is not a
+test of validity.

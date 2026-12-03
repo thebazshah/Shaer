@@ -1,0 +1,56 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{The five answers together}
+\begin{table}[t]
+\centering
+\caption{The research questions and what we found.}
+\label{tab:answers}
+\small
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{3.7cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+ & Question & Finding \\
+\midrule
+RQ1 & Can Shaer be reproduced? & Scores re-compute exactly (E0) and the untuned model matches (E2); new poems from the released adapter (E1) and our re-training (E3) are about 15 points lower on Shaer's meter metric. \\
+RQ2 & Can the verifier be trusted? & It accepts 88\% of human hemistichs, rejects 72\% of damaged copies, flags every planted rhyme break, and says no to both controls. \\
+RQ3 & How valid are the poems? & Strictly valid: 9.0\% (E0), 5.2\% (E1), 5.3\% (E3), against 54.9\% for human poems. The classifier accepts 95\% of E0 bayts; the verifier 54\%. \\
+RQ4 & Does search beat best-of-$N$? & Yes: 67.3\% against 16.2\% (best-of-4) with half the generated tokens; about 30\% more GPU time. \\
+RQ5 & Does a rhyme letter help? & It is followed (83\% against 35\%) and the rhyme check rises by eight points; strict validity changes by $+$2.8 points, within noise. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Why a classifier can look good while poems are broken}
+A classifier chooses among sixteen answers, so it needs only enough evidence to prefer one of them. A line with a missing syllable
+still leans towards its intended meter, and the classifier says so with confidence (probability 0.997 in the example of
+Section~\ref{sec:methods}). The verifier asks a different question, whether the line can be read in the meter at all.
+The two judges therefore agree little on Shaer's poems (per-bayt $\kappa$ of 0.05 to 0.08), and the classifier is
+nearly as happy with a released Shaer bayt (95\%) as with a human one (97\%). The lesson is not that the classifier is bad.
+It is that a number from a tool built for \emph{classifying} cannot be read as a number for \emph{validity}.
+
+\subsection{Why validity collapses with length, and why the search does not}
+A poem of ten bayts needs twenty correct hemistichs at once. If a model gets a bayt right 42\% of the time, the chance that
+all ten are right is tiny, which matches the zero percent at 11 to 20 bayts. Whole-poem sampling inherits this compounding: best-of-4
+raises the chance a little but cannot beat the exponent. The search breaks the compounding by repairing one hemistich at a time,
+so each step faces only a single-line failure rate. This is why its strict validity is flat across lengths (about 66\%).
+It also explains why the 34\% of poems with a forced hemistich are the ceiling: one line that nothing could fix is enough to fail the poem.
+
+\subsection{Rhyme is information, meter is skill}
+The two ways of using the verifier teach different things. The rhyme letter in the prompt gives the model \emph{information it
+did not have}: which letter to end on. Once told, the model uses it, and it learns this early (by step 2,000). Meter is
+different. The model already knows the target meter from the prompt and still gets 90\% of its poems wrong, so telling it
+more does not help: it lacks the \emph{skill} of keeping the rhythm for many lines. The search does not teach that skill either. It
+works around its absence by rejecting bad lines. This suggests combining the two: the rhyme line to settle what the poem
+should end on, and the search to catch the meter errors that remain (Section~\ref{sec:future}).
+
+\subsection{What this means for evaluating poetry models}
+First, a poetry model should report a strict, rule-based validity next to any classifier score, together with the human
+reference on the same prompts, since the human ceiling is itself only 55\%. Second, results should be broken down by length, because
+averages over short and long poems hide the collapse. Third, the cost of any checking method should be counted in
+generated tokens \emph{and} time, as the search shows that the two can differ by a large factor.
+
+\subsection{What the results do not say}
+They do not say that the search poems are better \emph{poetry}. Strict validity is a necessary condition for a classical poem, not a
+sufficient one, and the search was not tested for meaning, beauty or fluency beyond diversity and copying proxies. They do not say that the
+rhyme-letter prompt is weak in general; it was one run, compared on a subset of short poems for now. And they do not say that our
+verifier is the final word on Arabic prosody; Section~\ref{sec:limits} explains why.

@@ -1,0 +1,66 @@
+\section{Related Work: The Closest Studies}
+\label{sec:related}
+
+Section~\ref{sec:lit} reviewed the whole field. Here we pick the eight studies that are closest to ours, because each
+one shares a goal, a tool or a method with one part of this work. Table~\ref{tab:closest} compares them with this study on the
+points that matter: what is controlled, how form is checked, and whether the check is used while the poem is written.
+
+\begin{table}[t]
+\centering
+\caption{The closest studies and this work. ``In the loop'' means the check is used while the poem is generated or refined.}
+\label{tab:closest}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c@{}}
+\toprule
+Study & Language & What it controls & How form is checked & In the loop \\
+\midrule
+Shaer~\cite{abbas2026shaer} & Arabic & Meter sub-form, hemistich count, topic & BiLSTM classifier & no \\
+BiLSTM classifier~\cite{abandah2022classifying} & Arabic & (analysis only) & Neural, 16 meters & no \\
+Tah\d{d}\={\i}b~\cite{elzohbi2025tahdib} & Arabic & Target rhythm of inserted phrases & Rule-based grapheme-to-beat & yes (insertion) \\
+Chandomitra~\cite{jagadeeshan2026chandomitra} & Sanskrit & Meter from English input & Constrained decoding & yes \\
+PINGALA~\cite{jagadeeshan2026pingala} & Sanskrit & Syllable-weight pattern & Decoding over patterns & yes \\
+UPMVM~\cite{zaman2025upmvm} & Urdu & (verification only) & Rule-based meter and rhyme & no \\
+PoeTone~\cite{qu2025poetone} & Chinese & Songci templates & Formal conformity score & partly (critic) \\
+Xunzi-Yayun-R1~\cite{zhao2025xunziyayun} & Chinese & Tone, rhyme, length & Rule rewards (GRPO) & in training \\
+\midrule
+\textbf{This work} & Arabic & Meter, form, rhyme, length & Rule-based verifier of 16 meters & yes (search, training data) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Shaer and its classifier (our base).} Shaer~\cite{abbas2026shaer} is the system we reproduce. It shows that
+a 7B Arabic model fine-tuned with QLoRA~\cite{dettmers2023qlora} can follow a meter sub-form and a length from the prompt. It
+measures meter with the BiLSTM of \citet{abandah2022classifying}. We keep Shaer's data, prompt and training recipe, so
+that every difference we report comes from the verifier and not from the base. We differ from Shaer in three ways: we
+check meter with rules that can say ``no'', we also check rhyme, and we use the check to improve generation.
+
+\paragraph{Tah\d{d}\={\i}b: rules and Arabic rhythm.} Tah\d{d}\={\i}b~\cite{elzohbi2025tahdib} is the closest Arabic
+study to ours in spirit. It extracts the beat pattern of diacritised text with rules and asks a byte-level model to
+insert phrases that fit a target rhythm. It works on a given text, whereas we generate a whole poem from a prompt, and
+it does not check rhyme or length. Our verifier handles undiacritised and partly diacritised text, using a pronunciation
+prior learned from the training poems.
+
+\paragraph{Chandomitra and PINGALA: decoding against a meter.} Sanskrit has quantitative meters like Arabic, and
+\citet{jagadeeshan2026chandomitra} and \citet{jagadeeshan2026pingala} show that checking the pattern while decoding
+gives much higher validity than prompting. Their evidence is the strongest in the literature that a check inside the
+decoder pays off. We test the same idea for Arabic, where the meter has permitted changes (\emph{zi\d{h}\=af},
+\emph{\textquotesingle illa}) and a pair of line endings that must agree, so a hemistich can be correct only
+\emph{given} the lines before it. We also compare against best-of-$N$ at equal generation, which, as far as their abstracts say, these studies do not report.
+
+\paragraph{UPMVM: rule-based verification for Urdu.} \citet{zaman2025upmvm} verify Urdu meter and rhyme with finite
+automata. It is the nearest relative of our verifier, but it verifies existing poems and does not guide a model.
+
+\paragraph{PoeTone and Xunzi-Yayun-R1: feedback and rewards for form.} PoeTone~\cite{qu2025poetone} evaluates LLMs on
+Chinese templates and adds a generate-and-critique loop; Xunzi-Yayun-R1~\cite{zhao2025xunziyayun} trains with rule-based
+rewards. They show that rule checks can also steer a model through training. Our rhyme-in-the-prompt experiment is a
+simpler change to the training data, and we leave reward-based training and self-training to future work.
+
+\paragraph{Verifier-guided search in reasoning.} \citet{cobbe2021verifiers} train a verifier to pick the best of many
+solutions, and \citet{snell2025scaling} study how to spend extra test-time compute. Our best-of-$N$ baseline follows the
+same logic, and our hemistich search uses the verifier \emph{inside} the generation, one line at a time. The step-level
+idea~\cite{lightman2024verify} is related; the difference is that our verifier is a fixed set of rules and needs no training.
+
+\paragraph{Position of this work.} In short: Shaer shows the task is feasible; the classifier-based evaluation of
+that task leaves validity unmeasured; Sanskrit studies show that decoder-side checks work; and the Arabic literature
+has no open verifier of the sixteen meters with rhyme and length. We provide the verifier, measure with it, and test two
+ways of using it.

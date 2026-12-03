@@ -1,0 +1,16 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+Shaer reports that 95\% of its poems are in the requested meter. We reproduced the number, and then asked what it measures. A neural classifier
+that must always name a meter accepts almost every line that looks like one. A rule-based verifier of Arabic prosody, which can say no, accepts
+only 54\% of the released bayts, and only 9.0\% of the released poems are correct in meter, rhyme and length at once, against 55\% of human poems.
+Poems we generate ourselves are worse (5\%), and validity collapses with length.
+
+The same verifier can help. Used while a poem is written, one hemistich at a time, it raises strict validity from 16\% (best of four samples) to
+67\% with half the generated tokens, at about 30\% more running time in our implementation, with no sign of loss in diversity or copying. Used to
+shape training, as a rhyme letter in the prompt, it makes the model follow the rhyme (83\% against 35\%) but changes overall validity by little, because
+meter is a skill the prompt cannot supply.
+
+The answers are strongest on measurement and on search, and weakest on quality and on the training variant, for which an expert gold set, a reader
+study and the full-set M5 comparison are still needed. The verifier, the records of every poem and verdict, and the code are available for others
+to check, improve, and use as a baseline.

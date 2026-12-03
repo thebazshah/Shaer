@@ -1,0 +1,71 @@
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{The problem in plain words}
+Classical Arabic poetry is written in lines called \emph{bayts}. Each bayt has two halves, the \emph{hemistichs}, and
+every hemistich must follow a rhythm pattern called a \emph{meter} (\emph{ba\d{h}r}). There are sixteen classical
+meters, codified in the eighth century by al-Khal\={\i}l ibn A\d{h}mad~\cite{frolov2000classical}. All bayts of a poem
+must also end on the same rhyme letter, the \emph{raw\={\i}}. These rules are strict. A trained reader hears a missing
+syllable at once, and a teacher will mark a poem with one broken hemistich as wrong. A system that claims to write
+classical Arabic verse therefore has a clear and \emph{checkable} target.
+
+Large language models (LLMs) make such systems easy to build. Shaer~\cite{abbas2026shaer} fine-tunes the Arabic model
+Yehia-7B~\cite{yehia2025} on 116,032 poems from the Ashaar corpus~\cite{alyafeai2023ashaar}. A prompt names the meter,
+its form, the number of hemistichs and a topic, and the model writes the poem. The authors report that 95.17\% of the
+poems are in the requested meter and 83.40\% have exactly the requested length, far better than general Arabic models.
+
+The meter figure comes from a neural \emph{classifier}, a bidirectional LSTM~\cite{abandah2022classifying} that reads
+one bayt and names the most likely of the sixteen meters. A classifier is trained to tell the meters apart. It is not
+trained to say ``this line is not in any meter''. A line that is one syllable short of al-K\=amil is still closer to
+al-K\=amil than to any other meter, so the classifier will say ``al-K\=amil'' with confidence. High accuracy under this
+metric may therefore hide many broken lines. The classifier also says nothing about rhyme.
+
+\begin{plain}
+A \textbf{classifier} answers ``which meter is closest?'' A \textbf{verifier} answers ``does this line follow the
+rules of this meter, yes or no, and if not, where does it break?'' Shaer's score uses a classifier. Our work adds a
+verifier, and uses it to measure poems, to steer generation, and to choose training data.
+\end{plain}
+
+\subsection{Research questions}
+We study five questions, in the order in which each depends on the one before.
+\begin{description}[style=nextline,leftmargin=1.2em]
+\item[\RQ{1} Reproduction.] Can the published results of Shaer be reproduced from its released code, data and adapter,
+and where do our numbers differ?
+\item[\RQ{2} Trust in the verifier.] Can a rule-based verifier of Arabic prosody be trusted? Does it accept human
+poems and reject systematically broken ones?
+\item[\RQ{3} Measurement.] How often are the generated poems \emph{strictly valid}, meaning correct in meter, rhyme and
+length at once, and how much does the classifier-based metric overstate this?
+\item[\RQ{4} Decoding.] If the verifier is used \emph{while the poem is being written}, does it produce more valid poems
+than simply sampling several complete poems and keeping the best one, when both use the same amount of generation?
+\item[\RQ{5} Training.] If the model is \emph{told the rhyme letter} in its prompt during training (variant 2a), does it
+follow the rhyme, and does the poem become more valid overall?
+\end{description}
+
+\subsection{What we did, in one paragraph}
+We ran the Shaer pipeline again (RQ1), built and validated the verifier (RQ2), and re-scored the released and
+re-generated poems and the human poems with it (RQ3). We then tested two ways of using the verifier to improve the
+model without changing its size: a \emph{hemistich search} at generation time (RQ4), and a \emph{rhyme letter in the
+prompt} at training time (RQ5). Every system is compared with the others on the same prompts, with 95\% confidence
+intervals, and every poem and every verdict is stored so that the results can be inspected.
+
+\subsection{Contributions}
+\begin{enumerate}
+\item An \textbf{independent reproduction} of Shaer (released poems, released adapter, untuned base model, our own
+re-training), with the differences from the paper stated (Section~\ref{sec:res-repro}).
+\item An \textbf{open, rule-based verifier of classical Arabic prosody} that checks meter, form, rhyme and length and
+explains each rejection (Section~\ref{sec:m1}).
+\item A \textbf{strict re-scoring} showing that strict validity is far below what the classifier suggests, and that it
+falls quickly as poems get longer (Section~\ref{sec:res-measure}).
+\item \textbf{Verifier-guided hemistich search}, compared with best-of-$N$ at matched generation, which multiplies the
+share of strictly valid poems by four and keeps diversity and copying unchanged (Section~\ref{sec:res-search}).
+\item \textbf{Rhyme letter in the prompt}, a training change that makes the model follow the requested rhyme, with an
+honest account of what it does and does not fix (Section~\ref{sec:res-rhyme}).
+\item A \textbf{literature review of 55 closely related studies} taken from a systematic search, and an account of the
+gaps this work fills (Section~\ref{sec:lit}).
+\end{enumerate}
+
+\subsection{How to read this paper}
+Readers who know prosody can skip Section~\ref{sec:background}. Readers who only want the findings can read
+Sections~\ref{sec:results} and~\ref{sec:discussion}; the boxes headed \emph{In plain words} and \emph{Answer} give the
+short version of each part. Section~\ref{sec:limits} lists what the study cannot show, and Section~\ref{sec:future}
+lists what we would do next.

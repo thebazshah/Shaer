@@ -1,0 +1,159 @@
+\section{Literature Review}
+\label{sec:lit}
+
+\subsection{How the literature was collected}
+This review rests on a systematic literature search (SLR) that we carried out for the wider project on poetry
+generation in Arabic-script languages, following the PRISMA~2020 reporting steps. We searched Semantic Scholar, arXiv,
+the ACL Anthology and Crossref (which holds metadata for IEEE, ACM, Springer, Elsevier and MDPI) with 13 Boolean queries
+built from 22 keyword blocks, and added 16 publisher-restricted web searches. The window is January 2024 to 19 October
+2026. Table~\ref{tab:slr-flow} gives the flow.
+
+\begin{table}[t]
+\centering
+\caption{Flow of the systematic search.}
+\label{tab:slr-flow}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+Step & Records \\
+\midrule
+Retrieved from the four databases & 33,279 \\
+Unique after de-duplication & 19,213 \\
+Left after the automatic Stage-1 rules & 5,531 \\
+Screened at title and abstract level (with snowballed and web records) & 6,025 \\
+\textbf{Included} & \textbf{1,040} \\
+\quad \textbf{closest to this study (core, $\star\star\star$)} & \textbf{55} \\
+\quad close ($\star\star$) & 228 \\
+\quad related ($\star$) & 757 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Forward snowballing from 21 key papers added 511 citing papers, and backward snowballing used the reference lists of
+12 seed papers. As a check on recall, the database search alone found 10 of the 12 seed papers and 25 of the 27
+relevant 2024+ references that the seeds cite. Each included study was given a closeness grade from its title and
+abstract. A study is \emph{core} if it generates or scans poetry in a quantitative-meter tradition (Arabic, Urdu, Persian,
+Sanskrit, Latin and others), or generates poetry with explicit meter control in any language. It is \emph{close} if it offers a
+directly reusable method or resource, such as constrained decoding for verse, a rule-based reward, rhyme or meter detection,
+or a poetry benchmark; and \emph{related} if it shares only one aspect.
+
+\textbf{This section reviews all 55 core studies.} Section~\ref{sec:related} then picks the few that are closest to this
+work. We describe each study only as far as its title and abstract allow; where no abstract was available we say so. Two cautions apply. The title-and-abstract screening was carried out by a language-model assistant under written
+criteria, with an audit of a random sample, and has not yet been checked by a second human screener. And we did not
+appraise the quality of each study. Appendix~\ref{app:corestudies} lists all 55 with their identifiers.
+
+\subsection{Controlled generation of metrical poetry}
+\textbf{Control through the prompt or through special tokens.} The simplest way to ask for a form is to say it. \citet{agirrezabal2024zero} prompted an open Llama~2 model with instructions of growing
+complexity and measured how well the poems met constraints on the number of lines, stanzas and syllables. They conclude
+that a general-purpose model is unlikely to produce well-metered text from a simple prompt. Fine-tuning with explicit
+form tags works better. GPT Czech Poet~\cite{chudoba2024gptczechpoet} guides Czech strophes with rhyme-scheme and metre
+parameters, Form-aware Bangla generation~\cite{amina2025bangla} uses control tokens for \emph{matra} metre, rhyme and
+line structure, and \citet{koziev2025generation} generate Russian syllabo-tonic poetry in several
+genres and styles. EduPo~\cite{rosa2025edupo} combines analysis tools for Czech meter and rhyme with generation, and
+\citet{distler2025converting} study the effect of rhyme and stress markup when converting Russian prose
+into poetry (the record has no abstract). PROPOE~2~\cite{sousa2024propoe} builds Portuguese poems by assembling
+metered sentences taken from literary prose. Shaer~\cite{abbas2026shaer}, the base of this work, is the Arabic member
+of this family: it conditions one model on a description, a meter sub-form and a number of hemistichs.
+
+\textbf{Units smaller than words.} Several studies argue that the unit the model sees matters. CharPoet~\cite{yu2024charpoet}
+is a token-free (character-level) model for Chinese classical poetry with exact format and length control. \citet{elzohbi2024let} train a byte-level transformer to generate words that fit given beat patterns, and
+Tah\d{d}\={\i}b~\cite{elzohbi2025tahdib} uses the same idea for classical Arabic, filling phrases to reach a target
+rhythm that a rule-based step extracts from diacritised text. \citet{koziev2025generation} use character-level tokenisation for
+Russian, and GPT Czech Poet also reports that tokenisation matters~\cite{chudoba2024gptczechpoet}.
+Suwannik~\cite{suwannik2026single} goes furthest for Thai \emph{klon pad} verse: a masked-language-model canvas with
+hard masks enforces rhyme, tone and syllable count in a single pass.
+
+\textbf{Control through the decoder.} Instead of hoping that the model learned the rule, the decoder can enforce it.
+Chandomitra~\cite{jagadeeshan2026chandomitra} generates metrically structured Sanskrit poetry from English input and
+shows that constrained decoding brings metrical validity to about 99.9\%. PINGALA~\cite{jagadeeshan2026pingala} decodes
+over syllable-weight patterns for Sanskrit. \citet{zhang2026controllable} add dynamic prosody checking, a
+knowledge graph and reinforcement learning for ancient Chinese poetry, and \citet{chen2026research} combine
+a Qwen model with an optimisation method to meet metrical constraints together with coherence and emotion.
+
+\textbf{Control through training.} Xunzi-Yayun-R1~\cite{zhao2025xunziyayun} trains a model for Tang poetry with
+GRPO rewards and retrieval to enforce tonal pattern, rhyme, parallelism and word count. \citet{li2026psi} propose a progressive training scheme in which the model gradually internalises format,
+phonetic and rhyme constraints. \citet{du2025neural} add a rhythm attention to poetry translation to balance meaning and sound, and \citet{chen2024scansion} generate Mandarin lyrics through a scansion (tone contour) representation matched to the
+melody. PoeTone~\cite{qu2025poetone} builds a constrained-generation framework for Chinese \emph{Songci} with formal
+templates and a formal-conformity score.
+
+\subsection{Arabic poetry: generation, language models and data}
+For Arabic, generation work is scarce. Besides Shaer, \citet{sadallah2026instructpoet} build
+instruction-guided generation for Modern Standard Arabic and dialects with a dataset and an evaluation of poem
+creation, and Tah\d{d}\={\i}b~\cite{elzohbi2025tahdib} is, among the studies we found, the only Arabic study that uses a rule-based
+rhythm extractor to steer generation. Neighbouring languages with the same script have also been studied: UPON~\cite{tabassam2025upon}
+for Urdu, which considers rhyme and meter, and Pashto generation with small pre-trained transformers~\cite{ullah2024pashto}.
+AraPoemBERT~\cite{qarah2024arapoembert} is a language model pre-trained only on Arabic poetry and evaluated on poetry
+tasks such as meter classification. The Diwan corpus~\cite{alonazi2025diwan} is the largest annotated Arabic poetry
+collection, with meters, themes and metadata. Two reviews survey the field: \citet{alharthi2026arabicpoetryslr}
+cover NLP for Arabic poetry analysis and generation, and \citet{alkhalaileh2026structural} review deep
+learning for Arabic poetry and its ``structural mastery but symbolic blindness''. On the detection side,
+\citet{ghunaim2026arabic} use word reuse and prosodic features to tell AI-written Arabic poems from human ones.
+
+\subsection{Computational prosody: classifying and scanning meter}
+\textbf{Classification.} Most Arabic work on meter treats it as classification. Deep character-level models reach high
+accuracy on the sixteen meters~\cite{mutawa2025arabicmeter,alqudsi2025detecting}, pre-trained transformers have been
+compared with them~\cite{mutawa2025comparative}, and optimisation methods have been added to tune the networks
+\cite{alonazi2024meter,alshathry2024leveraging}. \citet{alshaibani2026poem} identify the
+meter of \emph{spoken} poems from audio, and \citet{alqudsi2026geometry} detect sub-meters of
+undiacritised verse with an energy-based model. \citet{alabdulsalam2026mini} give a mini-review. These
+systems choose the most likely meter from a closed set; none of the abstracts says that they detect lines that fit no
+meter.
+
+\textbf{Rule-based analysis.} A smaller line of work encodes the rules. \citet{alabdulsalam2026rule}
+match poems against meter patterns by pairwise alignment (96\% on four meters). Elnoweri~\cite{elnoweri2025mathematical}
+gives a group-theoretic formalisation of al-Khal\={\i}l's system, centred on \d{T}aw\={\i}l. For Urdu, UPMVM~\cite{zaman2025upmvm}
+is a rule-based architecture that verifies meter and rhyme. Other traditions have similar tools: Bangla
+\emph{chandas}~\cite{shubro2025classification}, Hindi \emph{doha} rhythm~\cite{naaz2025commonality}, Telugu
+\emph{chandassu}~\cite{pavan2025computational}, Sanskrit light and heavy syllables~\cite{shastry2026machine},
+Latin hexameter with transformers~\cite{wang2025transscan}, Hungarian rhyme and meter~\cite{horvath2026detecting},
+Persian meter recognition~\cite{shahrestani2025persianprosody} and Persian rhyme and \emph{radif}
+detection~\cite{rezaei2026chaame}. MetricalARGS~\cite{kranti2026metricalargs} proposes a taxonomy of tasks that test
+how well LLMs reason and generate under metrical constraints in Indian languages. The common finding is that rules
+work where meters are well defined, and that most tools stop at analysis: they judge poems that exist but do not
+guide the model that writes them.
+
+\subsection{Refining and searching}
+A third group improves a poem after or during writing. \citet{chen2024polishing} train a polishing model that
+iteratively refines machine-written ancient Chinese poems for regularity and rhythm. \citet{yu2025iterative} detect mismatched words and regenerate them with knowledge-graph and sentiment guidance.
+\citet{han2026jiuge} describe Jiuge-Tuiqiao, an interactive human--AI system for refining wording, imagery and
+prosody. \citet{agirrezabal2025refining} refine metrical constraints in LLM poetry
+with feedback (the record has no abstract). These systems show that a feedback loop helps; in each, the feedback comes
+from a learned model, a human, or an unspecified checker, and none targets Arabic.
+
+\subsection{Benchmarks and detection}
+Two benchmarks measure form directly. CordelSextilha.BR~\cite{barbosa2025cordelsextilha} gives rule-based rhythm and
+rhyme metrics for Brazilian cordel verse, validated by experts, and CCiV~\cite{zhao2026cciv} evaluates structure, tonal
+rhythm and quality of LLM-written Chinese \emph{Ci} poems. Both choose rule-based checks of form over learned judges,
+which is the same choice we make for Arabic.
+
+\subsection{Methods from other fields}
+Our decoding experiment borrows an idea from reasoning research: a verifier that scores solutions can be used to pick
+the best of several samples~\cite{cobbe2021verifiers}, to score steps~\cite{lightman2024verify}, or to spend test-time
+compute well~\cite{snell2025scaling}. Controlled decoding with an external scorer is also known~\cite{yang2021fudge,lu2021neurologic}.
+Our training experiment is related to self-training and rejection-sampling methods~\cite{zelikman2022star,gulcehre2023rest,yuan2023rft},
+which we leave for future work (Section~\ref{sec:future}). We rely on bootstrap intervals~\cite{efron1979bootstrap} and
+McNemar's test~\cite{mcnemar1947note} for statistics. These references come from outside the systematic review.
+
+\subsection{What the literature leaves open}
+Table~\ref{tab:gaps} summarises the gaps. Of the 55 core studies, 25 concern poetry generation, 23 concern prosodic analysis or meter detection, and the
+rest are language models, refinement systems, benchmarks and detectors. Only a handful use any form of check during
+generation or refinement.
+\begin{table}[t]
+\centering
+\caption{What the core studies do and what remains open for Arabic.}
+\label{tab:gaps}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+Aspect & What exists & Gap for classical Arabic \\
+\midrule
+Meter as a classification & Many deep and rule-based Arabic systems & They name the closest meter; they do not say a line fits none, or where it breaks \\
+Rule-based verification & Urdu (UPMVM), Bangla, Sanskrit, Latin, Hungarian & No open verifier of the 16 Arabic meters with forms, rhyme and length \\
+Decoder-side control & Sanskrit (Chandomitra, PINGALA), Chinese, Thai & None for Arabic \\
+Feedback and refinement & Chinese systems; ICCC study of metrical feedback & No Arabic study; none compares against best-of-$N$ at equal generation \\
+Rhyme in Arabic generation & Rhyme is mentioned for Urdu and Persian & Shaer does not control or measure the rhyme letter \\
+Evaluation of validity & Rule-based benchmarks for Portuguese and Chinese & Arabic work reports classifier accuracy, not strict validity \\
+\bottomrule
+\end{tabularx}
+\end{table}
+This is the space our study occupies.

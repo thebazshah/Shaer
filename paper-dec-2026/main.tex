@@ -1,0 +1,81 @@
+% Verifying the Verse -- research paper (single column, plain language).
+% Build: latexmk -lualatex main.tex      (LuaLaTeX is needed for the Arabic text; see README.md)
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------ fonts, languages, page
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\usepackage[english,bidi=basic]{babel}
+\babelprovide[import]{arabic}
+\babelfont[arabic]{rm}[Renderer=HarfBuzz,Scale=1.05]{Amiri}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.08}
+
+% ------------------------------------------------------------------ packages
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow,array,tabularx,longtable}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.4em,itemsep=2pt}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[most]{tcolorbox}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% ------------------------------------------------------------------ colours and macros
+\definecolor{teal}{HTML}{0F766E}
+\definecolor{gold}{HTML}{B45309}
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{human}{HTML}{4B5563}
+\newcommand{\ar}[1]{\foreignlanguage{arabic}{#1}}
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[#1]}}}
+\newcommand{\pp}{\,pp}
+\newcommand{\RQ}[1]{\textbf{RQ#1}}
+\newtcolorbox{plain}[1][In plain words]{enhanced,breakable,colback=teal!5,colframe=teal!70!black,
+  boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,title={#1},
+  before skip=8pt,after skip=8pt}
+\newtcolorbox{answer}[1][Answer]{enhanced,breakable,colback=gold!6,colframe=gold!80!black,
+  boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,title={#1},
+  before skip=8pt,after skip=8pt}
+
+\begin{document}
+
+\title{\textbf{Verifying the Verse}\\[2pt]\large Using a Rule-Based Prosody Verifier to Measure and Improve\\Controlled Classical Arabic Poetry Generation}
+\author{Muhammad Shahbaz\\[2pt]\small \pending{department, university, e-mail}}
+\date{December 2026}
+\maketitle
+
+\input{sections/00_abstract}
+\tableofcontents
+\clearpage
+
+\input{sections/01_introduction}
+\input{sections/02_background}
+\input{sections/03_literature}
+\input{sections/04_related}
+\input{sections/05_data_baseline}
+\input{sections/06_methods}
+\input{sections/07_setup}
+\input{sections/08_results}
+\input{sections/09_discussion}
+\input{sections/10_limitations}
+\input{sections/11_future}
+\input{sections/12_conclusion}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\appendix
+\input{sections/13_appendix}
+
+\end{document}

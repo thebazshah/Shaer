@@ -1,0 +1,34 @@
+\section{Future Work}
+\label{sec:future}
+
+\paragraph{Close the validity gap with experts (M2).} Recruit a professional prosodist to review the rule tables, label a gold set of
+hemistichs (``metrical or not, which meter, which foot breaks''), and sign off the verdicts on a sample of Shaer poems. This
+would give real precision and recall and turn the 12\% rejection of human lines into a list of known cases.
+
+\paragraph{Measure quality (M6).} Run the original judge script of the base paper on all systems and a blinded study with native readers of classical
+poetry on a seeded sample of prompts, rating overall quality, meaning, fluency and meter by ear. This is the missing half of RQ4 and RQ5: does the
+search or the rhyme line change how good the poems are?
+
+\paragraph{Finish and extend variant 2.} Repeat the M5 comparison on all 3,481 prompts and compute its confidence intervals. Then run
+2b (train only on poems that pass the verifier, about 70\% of the corpus) and 2c (rounds of self-training in which the search writes new
+training poems, which are kept only if they are strictly valid, use the requested rhyme and do not copy). The decision rule is already
+met by 2a. The search is a natural \emph{teacher}: if its good poems are distilled into the model, validity might rise without its time cost.
+
+\paragraph{Combine the two ideas.} Use the rhyme line to set the ending and the search to repair the meter. The forced hemistichs of
+the search are mostly second halves, which carry the rhyme and the pair constraint, so a model that already follows the rhyme may need fewer retries.
+
+\paragraph{Make the search faster.} Cache the part of the poem already read, propose several candidates in parallel, and stop early. This
+should bring GPU time down towards the generated-token ratio, and make time-matched comparisons favourable.
+
+\paragraph{Train with the verifier as a reward.} Reinforcement learning with a rule reward has worked for Chinese
+poetry~\cite{zhao2025xunziyayun}. A reward from our verifier, with a penalty for copying, is the natural Arabic version, and the verifier needs no GPU.
+
+\paragraph{Resolve the reproduction gap.} Generate with the 4-bit base model the adapter was trained on, with a different inference engine,
+and with each released checkpoint, and report which one restores the published meter numbers.
+
+\paragraph{Broaden the verifier and the data.} Add the remaining forms and strophic poetry; handle automatic diacritisation so that binding mode becomes
+a fair test; test on other corpora and on Urdu and Persian, which share the script and, in part, the meters. A public leaderboard that reports strict
+validity by length next to classifier accuracy would let other systems be compared on the same footing.
+
+\paragraph{Refresh and verify the literature review.} Re-run the search before submission, add the publisher databases
+(IEEE Xplore, ACM, Scopus) through a university login, and have a second person screen a random sample to report agreement.

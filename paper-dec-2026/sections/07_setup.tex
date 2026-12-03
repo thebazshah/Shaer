@@ -1,0 +1,49 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Hardware and software.} All runs used Google Colab. Generation for the results reported here ran on an NVIDIA
+L4 or a T4 GPU, with PyTorch 2.3.1 (CUDA 12.1), Transformers 4.43.0 and Python 3.12. Training of E3 and 2a used QLoRA
+on a single Colab GPU across several sessions, with checkpoints saved to the VM disk and copied to Google Drive with a
+checksum check; a run could be stopped and resumed. The verifier, the scoring and the statistics run on the CPU.
+
+\paragraph{Settings.} Table~\ref{tab:settings} lists the settings. Training and decoding follow the base paper; the verifier
+settings were fixed on the evaluation split before the test split was scored.
+
+\begin{table}[t]
+\centering
+\caption{Training, decoding, verifier and analysis settings.}
+\label{tab:settings}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X@{}}
+\toprule
+Setting & Value \\
+\midrule
+Base model & Yehia-7B-preview~\cite{yehia2025}, 4-bit NF4, bf16 compute \\
+LoRA & rank 64, $\alpha=128$, dropout 0.05, rank-stabilised scaling \\
+Optimisation (E3) & learning rate $8\times10^{-5}$, 2 epochs, 4,236 steps, effective batch 16, packed sequences \\
+Optimisation (2a) & the same recipe; 4,328 steps (34,631 packed sequences, 16 per step, 2 epochs), about 26.5 s per step, evaluation every 200 steps \\
+Loss & completion-only (poem tokens) \\
+Checkpoint & lowest evaluation loss (E3: step 2,400; 2a: step 2,800) \\
+Decoding & temperature 0.55, top-$p$ 0.9, top-$k$ off, repetition penalty 1.08, at most 768 new tokens, seed 42 \\
+\midrule
+Verifier & margin $\delta=1.5$, cost cap $C_{\max}=6.0$; letters mode (binding mode as a second view) \\
+Pronunciation prior & counted on the training split only \\
+Search & one sample per candidate ($k=1$), at most 8 rounds ($R=8$), at most 64 new tokens per hemistich \\
+\midrule
+Bootstrap & 1,000 resamples of prompts, 95\% percentile intervals \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Which prompts are used where.} The reproduction (E0--E3), the audit (M0) and the re-scoring (M3) use all
+3,481 test prompts. The M4 development sweep uses 400 evaluation prompts; the M4 test run uses all 3,481 test prompts for
+the single sample, best-of-2 and best-of-4 (drawn from one pool of four samples per prompt, so that they are nested)
+and for the search. The M5 comparison uses the test prompts that every compared run has generated; this number is stated
+with the table (Section~\ref{sec:res-rhyme}).
+
+\paragraph{Cost.} A single sample takes about 2.3 GPU seconds per prompt (M4 report). The final 2a run generated all 3,481 poems
+in 7,897 seconds (547,000 tokens). Search and best-of-$N$ costs are compared in Section~\ref{sec:res-search}.
+
+\paragraph{Records.} Every poem, its prompt, its verifier record (in both modes) and its BiLSTM verdict is stored in
+JSON-lines files with the version hashes of the verifier and the pronunciation prior, and exported to CSV for reading.
+Nothing in this paper is computed from a poem that is not in these files.

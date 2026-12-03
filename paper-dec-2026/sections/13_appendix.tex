@@ -1,0 +1,30 @@
+\section{Glossary}
+\label{app:glossary}
+\begin{description}[leftmargin=0pt,labelindent=0pt,itemsep=3pt]
+\item[Bayt] One line of an Arabic poem, made of two hemistichs.
+\item[Hemistich (shatr)] Half a bayt; the unit the verifier checks.
+\item[Meter (bahr)] The rhythmic pattern of long and short syllables the poem follows. Arabic has 16 classical meters.
+\item[Rawi] The rhyme letter that ends every bayt of a poem.
+\item[Form] The poetic type (for example qasida), which fixes rhyme behaviour.
+\item[Strictly valid] Meter, form, rhyme and length all correct for a poem.
+\item[Letters mode / binding mode] Our two verifier modes: written vowels ignored, or checked more strictly.
+\item[Best-of-$N$ (I1)] Sample $N$ whole poems and keep the best.
+\item[Hemistich search (I2)] Check every hemistich as it is written and retry the failed ones.
+\item[Forced hemistich] A line that nothing passed in the allowed rounds, kept as is.
+\item[Rhyme-letter prompt (2a)] A prompt line naming the rhyme letter.
+\item[McNemar test] A paired test on poems that one system gets right and another wrong.
+\item[Bootstrap interval] An interval from resampling prompts 1,000 times.
+\end{description}
+
+\section{The 55 core studies}
+\label{app:corestudies}
+\input{sections/13b_core_table}
+
+\section{Reproducibility}
+\label{app:repro}
+The code lives in the \texttt{prosody-verifier} folder (version 1.7.3). Every stage is a function of \texttt{pv\_colab.py}, run in order from
+\texttt{prosody\_main.ipynb}: \texttt{m1\_*} (verifier), \texttt{m0\_*} (audit), \texttt{m3\_*} (validity), \texttt{m4\_*} (search), and
+\texttt{m5\_relabel}, \texttt{m5\_build}, \texttt{m5\_train}, \texttt{m5\_generate}, \texttt{m5\_import\_baselines}, \texttt{m5\_score},
+\texttt{m5\_report}, \texttt{m5\_export}. Settings: seed 42, $T=0.55$, top-$p=0.9$, repetition penalty 1.08, up to 768 new tokens,
+bootstrap 1,000 resamples. Each stage writes a markdown report and per-poem JSON records to Google Drive. The final M5 table is refreshed with
+\texttt{pv.m5\_report(pvc, systems=["e1\_released","e3\_retrained","m5\_2a"])}. The automated tests are in \texttt{tests/}.
