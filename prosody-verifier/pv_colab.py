@@ -42,7 +42,7 @@ import time
 
 import shaer_colab as sc
 
-__version__ = "1.7.2"                    # bump on every change of the prosody code (and the notebook's version with it)
+__version__ = "1.7.3"                    # bump on every change of the prosody code (and the notebook's version with it)
 __updated__ = "2026-11-25 UTC"
 NOTEBOOK_REQUIRED = "1.0.0"              # the oldest notebook version whose cells still match this code
 
@@ -1286,14 +1286,18 @@ def m5_export(pv: PVConfig, split: str = "test") -> pathlib.Path:
 
 
 @_phase('m5/test', 'm5/labels/test.jsonl', 'm1/splits/train.jsonl')
-def m5_report(pv: PVConfig, baseline: str = "", reps: int = 1000) -> str:
+def m5_report(pv: PVConfig, baseline: str = "", reps: int = 1000, systems: list[str] | None = None) -> str:
     """Single samples of every M5 system against the baseline (default: E3 if present, else E1), paired on the test
-    prompts: m5/test/m5_report.md and m5_summary.json."""
+    prompts: m5/test/m5_report.md and m5_summary.json. The comparison uses the prompts every system has: an unfinished
+    run (fewer generations) shrinks it, so the report says so; `systems=["e1_released", "e3_retrained", "m5_2a"]` compares
+    only those runs."""
     _need_env(pv)
     d = m5_dir(pv) / "test"
     args = [HERE / "m5_report.py", "summarize", "--dir", d, "--labels", m5_dir(pv) / "labels" / "test.jsonl", "--reps", str(reps)]
     if baseline:
         args += ["--baseline", baseline]
+    if systems:
+        args += ["--systems", ",".join(systems)]
     train = pv.root / "m1" / "splits" / "train.jsonl"
     if train.exists():
         args += ["--train", train]

@@ -38,13 +38,19 @@ def _rawi_hit(rec: dict, want: str) -> bool:
 
 
 def summarize(m5_dir: Path, labels: Path, baseline: str = "", train: Path | None = None, reps: int = 1000,
-              seed: int = 7) -> dict:
+              seed: int = 7, systems: list[str] | None = None) -> dict:
     import summarize_structural as ss
     from m4_report import load_train_lines
     m5_dir = Path(m5_dir)
     names = sorted(p.name for p in (m5_dir / "runs").iterdir()
                    if (p / "generations.jsonl").exists() and (m5_dir / "m3" / p.name / "letters.jsonl").exists()) \
         if (m5_dir / "runs").exists() else []
+    if systems:
+        unknown = [n for n in systems if n not in names]
+        if unknown:
+            raise SystemExit(f"systems not found (a run needs generations.jsonl and its m3/<run>/letters.jsonl): {unknown}; "
+                             f"available: {names}")
+        names = [n for n in names if n in systems]
     res = {"systems": {}, "notes": [], "checks": {}, "config": {"margin": MARGIN, "reps": reps, "seed": seed}}
     if not names:
         return res
@@ -52,6 +58,11 @@ def summarize(m5_dir: Path, labels: Path, baseline: str = "", train: Path | None
     first = {n: {k[0]: k for k in r["recs"]["letters"] if k[1] == 0} for n, r in runs.items()}
     common = sorted(set.intersection(*(set(f) for f in first.values())))
     res["prompts"] = len(common)
+    most = max(len(f) for f in first.values())
+    if len(common) < most:           # one unfinished run silently shrinks every comparison: say so, and say how to avoid it
+        short = ", ".join(f"{n} ({len(f):,})" for n, f in first.items() if len(f) < most)
+        res["notes"].append(f"only {len(common):,} of {most:,} prompts are shared by every system; shorter runs: {short}. "
+                            "Leave an unfinished run out with systems=[...] to compare on all prompts.")
     want = {}
     for r in m3._read_jsonl(Path(labels)) if labels and Path(labels).exists() else []:
         want[f"shaer_test_{int(r['index']) + 1:06d}"] = r.get("rawi") or ""
@@ -175,8 +186,10 @@ def main() -> None:
     s.add_argument("--baseline", default="")
     s.add_argument("--train", default="")
     s.add_argument("--reps", type=int, default=1000)
+    s.add_argument("--systems", default="", help="comma-separated run names to compare (default: every finished run)")
     a = ap.parse_args()
-    res = summarize(Path(a.dir), Path(a.labels) if a.labels else None, a.baseline, Path(a.train) if a.train else None, a.reps)
+    res = summarize(Path(a.dir), Path(a.labels) if a.labels else None, a.baseline, Path(a.train) if a.train else None, a.reps,
+                    systems=[x for x in a.systems.split(",") if x] or None)
     Path(a.dir, "m5_summary.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
     text = render(res)
     Path(a.dir, "m5_report.md").write_text(text, encoding="utf-8")

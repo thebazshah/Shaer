@@ -243,3 +243,16 @@ def test_m4_selection_file_names():
     from m4_report import slug
     assert slug("I1 best-of-4 [i1_n16]") == "i1_n16__i1_best_of_4"
     assert slug("I2 k=1 R=8 [i2_k1_r8]") == "i2_k1_r8__i2_k_1_r_8"
+
+
+def test_m5_report_notes_a_short_run_and_systems_leaves_it_out(tmp_path):
+    import m5_report as R
+    d = _runs_fixture(tmp_path, {"e3_retrained": [BAD, GOOD, BAD], "m5_2a": [GOOD, GOOD, BAD], "m5_2a_partial": [GOOD]})
+    labels = tmp_path / "test_labels.jsonl"
+    labels.write_text("".join(json.dumps({"index": i, "rawi": "م"}) + "\n" for i in range(3)))
+    res = R.summarize(d, labels, reps=50)
+    assert res["prompts"] == 1 and any("only 1 of 3 prompts" in n and "m5_2a_partial (1)" in n for n in res["notes"])
+    res = R.summarize(d, labels, reps=50, systems=["e3_retrained", "m5_2a"])
+    assert res["prompts"] == 3 and not any("prompts are shared" in n for n in res["notes"])
+    with pytest.raises(SystemExit):
+        R.summarize(d, labels, reps=50, systems=["nope"])
