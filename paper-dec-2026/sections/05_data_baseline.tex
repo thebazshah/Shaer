@@ -9,7 +9,7 @@ split follows the base paper; with 3,481 test poems, a 3\% test set is large eno
 leaves most of the data for training. The data hold 13 base meters, with \d{T}aw\={\i}l, K\={a}mil and Bas\={\i}\d{t} the
 most frequent (Table~\ref{tab:data}), and four length groups.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{The test set: poems by requested length (bayts) and by the six most frequent meters.}
 \label{tab:data}
@@ -28,7 +28,7 @@ Length & Poems & Meter & Poems \\
 Total & 3,481 & Total & 3,481 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{The prompt and the model}
 Each prompt states the base meter, the form, the number of hemistichs and the topic, in the chat template of

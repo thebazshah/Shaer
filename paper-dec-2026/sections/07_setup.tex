@@ -9,7 +9,7 @@ checksum check; a run could be stopped and resumed. The verifier, the scoring an
 \paragraph{Settings.} Table~\ref{tab:settings} lists the settings. Training and decoding follow the base paper; the verifier
 settings were fixed on the evaluation split before the test split was scored.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{Training, decoding, verifier and analysis settings.}
 \label{tab:settings}
@@ -33,7 +33,7 @@ Search & one sample per candidate ($k=1$), at most 8 rounds ($R=8$), at most 64 
 Bootstrap & 1,000 resamples of prompts, 95\% percentile intervals \\
 \bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
 \paragraph{Which prompts are used where.} The reproduction (E0--E3), the audit (M0) and the re-scoring (M3) use all
 3,481 test prompts. The M4 development sweep uses 400 evaluation prompts; the M4 test run uses all 3,481 test prompts for

@@ -5,7 +5,7 @@ Figure~\ref{fig:pipeline} shows the study. Each step uses the outputs of the one
 M4 and M5; M2 (an expert gold set) and M6 (a quality study) are planned and not part of this paper
 (Sections~\ref{sec:limits} and~\ref{sec:future}).
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \begin{tikzpicture}[font=\small,node distance=6mm and 6mm,
   box/.style={draw=teal!70!black,fill=teal!6,rounded corners=2pt,minimum height=9mm,align=center,inner sep=4pt,text width=2.55cm},
@@ -24,7 +24,7 @@ M4 and M5; M2 (an expert gold set) and M6 (a quality study) are planned and not 
 \caption{The study. A baseline is reproduced (E0--E3), audited with simple checks (M0), judged by a rule-based verifier
 (M1, M3), and the verifier is then used to improve generation (M4) and training (M5).}
 \label{fig:pipeline}
-\end{figure}
+\end{figure*}
 
 \subsection{M0: a first audit with simple checks}
 \label{sec:m0}
@@ -117,7 +117,7 @@ length is correct by construction.
 
 \begin{figure}[t]
 \centering
-\begin{tcolorbox}[colback=gray!4,colframe=human,boxrule=0.4pt,left=6pt,right=6pt,top=4pt,bottom=4pt,width=0.9\textwidth]
+\begin{tcolorbox}[colback=gray!4,colframe=human,boxrule=0.4pt,left=6pt,right=6pt,top=4pt,bottom=4pt,width=\columnwidth]
 \small
 \textbf{Algorithm 1.} Hemistich search with $k$ candidates per round and at most $R$ rounds.\\[2pt]
 \textbf{Input:} prompt $x$, requested hemistichs $n$, meter $m$, form $f$, model $\pi$, verifier $V$.\\

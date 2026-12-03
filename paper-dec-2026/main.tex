@@ -1,17 +1,14 @@
 % Verifying the Verse -- research paper (single column, plain language).
 % Build: latexmk -lualatex main.tex      (LuaLaTeX is needed for the Arabic text; see README.md)
-\documentclass[11pt,a4paper]{article}
+\documentclass[10pt,journal,a4paper]{IEEEtran}
 
 % ------------------------------------------------------------------ fonts, languages, page
-\usepackage[margin=2.4cm]{geometry}
 \usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \usepackage[english,bidi=basic]{babel}
 \babelprovide[import]{arabic}
 \babelfont[arabic]{rm}[Renderer=HarfBuzz,Scale=1.05]{Amiri}
 \usepackage{microtype}
-\usepackage{setspace}
-\setstretch{1.08}
 
 % ------------------------------------------------------------------ packages
 \usepackage{amsmath,amssymb}
@@ -20,14 +17,13 @@
 \usepackage{xcolor}
 \usepackage{enumitem}
 \setlist{nosep,leftmargin=1.4em,itemsep=2pt}
-\usepackage{caption}
-\captionsetup{font=small,labelfont=bf}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
 \usepackage[most]{tcolorbox}
 \usepackage[numbers,sort&compress]{natbib}
+\usepackage{cuted}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
@@ -50,14 +46,13 @@
 
 \begin{document}
 
-\title{\textbf{Verifying the Verse}\\[2pt]\large Using a Rule-Based Prosody Verifier to Measure and Improve\\Controlled Classical Arabic Poetry Generation}
-\author{Muhammad Shahbaz\\[2pt]\small \pending{department, university, e-mail}}
-\date{December 2026}
+\title{Verifying the Verse: Using a Rule-Based Prosody Verifier to Measure and Improve Controlled Classical Arabic Poetry Generation}
+\author{\IEEEauthorblockN{Muhammad Shahbaz}
+\IEEEauthorblockA{\pending{department, university, city, country}\\
+\pending{e-mail}}}
 \maketitle
 
 \input{sections/00_abstract}
-\tableofcontents
-\clearpage
 
 \input{sections/01_introduction}
 \input{sections/02_background}
@@ -72,7 +67,7 @@
 \input{sections/11_future}
 \input{sections/12_conclusion}
 
-\bibliographystyle{unsrtnat}
+\bibliographystyle{IEEEtranN}
 \bibliography{references}
 
 \appendix

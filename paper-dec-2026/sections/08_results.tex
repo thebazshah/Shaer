@@ -8,7 +8,7 @@ are 95\% bootstrap intervals over prompts. ``Points'' (pp) are percentage points
 \label{sec:res-repro}
 Table~\ref{tab:repro} shows the four baseline runs next to the published numbers.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{Reproduction on the 3,481 test prompts: base-meter accuracy (Acc.), meter conformity (Conf.), exact count (Exact)
 and count adherence (Adh.), all as defined by Shaer.}
@@ -27,7 +27,7 @@ Yehia untuned, paper & 26.49 & 0.1494 & 44.47 & 0.7680 \\
 E2 untuned, our generation & 26.86 & 0.1435 & 42.32 & 0.7549 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \paragraph{E0 and E2 reproduce.} Re-scoring the released poems gives every published number exactly, so the evaluation
 code and the BiLSTM behave as described. The untuned model (E2) is within 0.4 points of the paper in base-meter accuracy
@@ -56,7 +56,7 @@ meter metric. We cannot tell whether the cause is precision, the inference engin
 \label{sec:res-m1}
 Table~\ref{tab:m1} summarises the validation of the verifier on 1,000 human poems of the evaluation split and 1,000 of the test split.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{Validation of the verifier on human poems and on damaged copies of them.}
 \label{tab:m1}
@@ -80,7 +80,7 @@ Damaged copies rejected (all kinds) & 72.09\% & 71.49\% \\
 Planted rhyme breaks flagged & 100\% & 100\% \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 The verifier accepts about 88\% of human hemistichs in their labelled meter and form. This is a \emph{lower bound} on its
 recall, because the corpus labels and texts contain errors. It rejects 72\% of systematically damaged copies and flags every
@@ -102,7 +102,7 @@ poems often have the wrong length (83\% exact, 15\% too long). The rhyme is the 
 heuristic only 44\% of E0 poems keep one rhyme letter, against 95\% of human poems. And even by the BiLSTM, only 52\% of E1
 and 49\% of E3 poems have \emph{every} bayt on the requested meter, against 94\% for the human poems.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{M0 audit, in per cent of the 3,481 poems. Rhyme and ``strict form'' are written-form heuristics, to be read
 against the human column. E2 is not in the M0 file (the E2 column in that file comes from an earlier base model and is left out).}
@@ -122,7 +122,7 @@ One rhyme letter (heuristic) & 94.7 & 43.8 & 42.0 & 42.6 \\
 Strict form: length, meter, rhyme (heuristic) & 90.1 & 40.4 & 26.2 & 25.5 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \paragraph{Strict re-scoring (M3).} Table~\ref{tab:m3} gives the verifier's verdict on the same poems. The headline is
 the first column: only \textbf{9.0\%} of the released poems (E0) are strictly valid, against \textbf{54.9\%} of human poems. Our
@@ -130,7 +130,7 @@ generations from the released adapter and from our re-training reach 5.2\% and 5
 poems is $-45.9$ points for E0 [$-47.7$, $-44.2$] and $-49.7$ for E3 [$-51.3$, $-48.0$]. Even the human poems reach only 55\%, because the
 verifier is strict and corpus poems contain irregularities; so the right comparison is with the human column, not with 100\%.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{M3: strict re-scoring, letters mode, margin 1.5 (per cent of poems, with 95\% intervals). Controls are built from human poems.}
 \label{tab:m3}
@@ -148,7 +148,7 @@ Control: wrong meter & 0.0 [0.0, 0.0] & 0.0 & 93.1 & 100.0 & 3,481 \\
 Control: mixed rhyme & 0.0 [0.0, 0.0] & 38.8 & 0.3 & 100.0 & 1,487 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \paragraph{The classifier and the verifier disagree.} Figure~\ref{fig:bayts} compares, bayt by bayt, what the BiLSTM and
 the verifier accept. For E0 the BiLSTM accepts 95.4\% of the bayts, almost the 97.3\% it accepts for human poems; the
@@ -160,7 +160,7 @@ close to chance for E0 ($\kappa=0.05$ with the written marks, 0.08 without) and 
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[ybar,width=0.82\textwidth,height=5.6cm,bar width=13pt,ymin=0,ymax=105,
+\begin{axis}[ybar,width=0.85\columnwidth,height=5.6cm,bar width=13pt,ymin=0,ymax=105,
   symbolic x coords={Human,E0,E1,E3},xtick=data,ylabel={bayts on the requested meter (\%)},
   legend style={at={(0.5,1.08)},anchor=south,legend columns=2,draw=none},
   enlarge x limits=0.2,nodes near coords,nodes near coords style={font=\scriptsize},every node near coord/.append style={yshift=1pt}]
@@ -182,9 +182,9 @@ about 42\% of E3 bayts are on meter, the chance that all of ten bayts are is tin
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=0.86\textwidth,height=6cm,xlabel={requested length},ylabel={strictly valid poems (\%)},
+\begin{axis}[width=0.85\columnwidth,height=6cm,xlabel={requested length},ylabel={strictly valid poems (\%)},
   symbolic x coords={1--3,4--6,7--10,11--20},xtick=data,ymin=0,ymax=80,
-  legend style={at={(1.02,0.5)},anchor=west,draw=none,font=\small},mark size=2.2pt,thick]
+  legend style={at={(0.5,-0.32)},anchor=north,legend columns=3,draw=none,font=\footnotesize},mark size=2.2pt,thick]
 \addplot[color=human,mark=square*] coordinates {(1--3,70.5)(4--6,50.2)(7--10,41.4)(11--20,25.4)};
 \addplot[color=gray,dashed,mark=triangle*] coordinates {(1--3,17.5)(4--6,2.2)(7--10,0.6)(11--20,0.0)};
 \addplot[color=blue!60!black,mark=o] coordinates {(1--3,10.2)(4--6,1.6)(7--10,0.0)(11--20,0.0)};
@@ -207,7 +207,7 @@ valid, but 1.5\% of Raml poems, and none of the few Mad\={\i}d and Hazaj poems.
 no margin at all, E0 reaches 13.6\% strictly valid and E3 9.6\%. In binding mode, where the written vowel marks must also be
 right, the numbers fall to 5.1\% (E0) and 3.2\% (E3) while human poems stay at 52.5\%.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{Strictly valid poems (\%) under other settings of the verifier. Letters mode unless stated.}
 \label{tab:robust}
@@ -222,7 +222,7 @@ E1 released adapter & 4.9 & \textbf{5.2} & 6.9 & 8.9 & 3.1 \\
 E3 our re-training & 4.6 & \textbf{5.3} & 7.8 & 9.6 & 3.2 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \begin{answer}[RQ3: answer]
 Far fewer poems are correct than Shaer's metric suggests. Only 9.0\% of the released poems and about 5\% of our own
@@ -242,8 +242,8 @@ the test run) already reaches 66.5\%, far above best-of-16 at 2,457 tokens (36.8
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=0.86\textwidth,height=6.2cm,xmode=log,xlabel={generated tokens per prompt (log scale)},ylabel={strictly valid poems (\%)},
-  ymin=0,ymax=80,xmin=120,xmax=3000,legend style={at={(0.02,0.98)},anchor=north west,draw=none,font=\small},thick,mark size=2.4pt]
+\begin{axis}[width=0.85\columnwidth,height=6.2cm,xmode=log,xlabel={generated tokens per prompt (log scale)},ylabel={strictly valid poems (\%)},
+  ymin=0,ymax=80,xmin=120,xmax=3000,legend style={at={(0.5,-0.3)},anchor=north,legend columns=1,draw=none,font=\footnotesize},thick,mark size=2.4pt]
 \addplot[color=gold,mark=square*] coordinates {(157,5.5)(308,11.0)(614,16.0)(1225,25.5)(2457,36.8)};
 \addplot[only marks,color=teal,mark=*,mark size=3pt] coordinates {(271,45.0)(318,66.5)(586,41.2)(656,68.0)(1196,68.2)};
 \node[font=\scriptsize,anchor=south west,color=teal!70!black] at (axis cs:330,66.5) {$k{=}1,R{=}8$ (chosen)};
@@ -265,7 +265,7 @@ Matched on compute, the search gains $+$51.2 points over best-of-4 [49.3, 53.0] 
 uses the same number of tokens. McNemar's test counts 1,867 prompts that only the search solves against 86 that only best-of-4 solves
 (the report gives $p=0$, below its printing precision). The search also fixes the length: every search poem has exactly the requested number of hemistichs.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{M4 on the 3,481 test prompts (letters mode, margin 1.5; per cent of poems unless stated). I0 is one sample, I1
 best-of-$N$ drawn from one pool of four samples, I2 the hemistich search ($k=1$, $R=8$). Bayts and meter-BiLSTM columns are per cent of bayts.}
@@ -282,7 +282,7 @@ I1 best-of-4 & 646 & 9.1 & 16.2 [14.9, 17.4] & 21.8 & 56.9 & 88.5 & 61.3 & 87.4 
 \textbf{I2 search} & \textbf{325} & 11.9 & \textbf{67.3 [65.8, 68.8]} & 80.8 & 81.6 & 100.0 & 95.3 & 94.1 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \paragraph{The cost, honestly.} The search uses half the \emph{generated} tokens of best-of-4, but it is not cheaper in
 time. After each rejected hemistich the model must read the poem so far again, so it encodes 3,588 context tokens per prompt against
@@ -299,7 +299,7 @@ see rhyme or small breaks; so the full size of the gain is visible only to the v
 also be right, only 19.3\% of the search poems pass (8.2\% for best-of-4). In the development sweep a search that checks
 in binding mode reached 50.5\% on that stricter measure, against 13.8\% for best-of-16 (400 prompts).
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{Views of M4 that the search does not optimise directly (per cent unless stated).}
 \label{tab:m4views}
@@ -313,7 +313,7 @@ I1 best-of-4 & 0.737 & 84.6 & 22.1 & 8.2 \\
 I2 search & 0.860 & 91.8 & 74.0 & 19.3 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \paragraph{Length.} The search is flat across length: 70.0\%, 63.5\%, 65.8\% and 66.2\% strictly valid for 1--3, 4--6, 7--10 and
 11--20 bayts, while best-of-4 falls from 30.2\% to 0.2\% (Figure~\ref{fig:length}). Fixing a poem line by line avoids the
@@ -328,7 +328,7 @@ because nothing passed in eight rounds; only about one in twenty of these ends s
 hemistichs repeat inside a poem (0.8\% against 1.0\% for one sample), more rhyme words are different (98.6\% against 97.1\%), and copying from the human
 reference (0.48\%) or the training poems (0.12\%) is as low as with sampling. These are proxies; we did not run a judge or readers (Section~\ref{sec:limits}).
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{Diversity and copying (per cent), M4 test set.}
 \label{tab:m4quality}
@@ -342,7 +342,7 @@ I1 best-of-4 & 82.4 & 0.79 & 97.8 & 0.46 & 0.12 \\
 I2 search & 82.4 & 0.80 & 98.6 & 0.48 & 0.12 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \begin{answer}[RQ4: answer]
 Yes, by a wide margin. At the pre-registered setting the hemistich search makes 67.3\% of poems strictly valid, against 16.2\%
@@ -363,7 +363,7 @@ the comparison has a poem. All 633 are poems of one to three bayts. \pending{Thi
 run of the comparison was unfinished; the comparison is to be repeated on all 3,481 prompts, and the numbers in
 Table~\ref{tab:m5} and below are to be updated then.}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{M5 on the 633 shared test prompts (1--3 bayts), letters mode, margin 1.5; per cent of poems with 95\% intervals.
 ``Rhyme letter followed'' is the share of poems whose raw\={\i} is the requested one. 2a is the checkpoint with the lowest evaluation loss (step 2,800);
@@ -383,7 +383,7 @@ E3 our re-training & 16.0 [13.1, 18.6] & 19.3 & 68.1 & 34.6 [30.9, 38.3] & 99.7 
 2a, step 2,800 (second sample) & 20.4 [17.2, 23.5] & 25.9 & 74.4 & 82.1 & 99.2 & 77.5 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \paragraph{The rhyme letter is followed.} With the line in the prompt, 83.1\% of poems end on the requested rhyme letter, against 34.6\%
 for E3 (+48.4 points [44.0, 52.9]). The model learned this early: the checkpoint at step 2,000 already follows it
@@ -399,10 +399,10 @@ improves a little more ($+$4.7 points [0.6, 8.8]) and the BiLSTM agrees ($+$4.5 
 and we read only the rhyme-letter effect, which is 48 points, as clear. The decision rule of Section~\ref{sec:m5} was met
 (rhyme gain with an interval above zero, no loss of diversity or copying), so it would allow the next variants; we do not run them here.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[ybar,width=0.9\textwidth,height=5.6cm,bar width=11pt,ymin=0,ymax=100,
+\begin{axis}[ybar,width=0.6\textwidth,height=5.6cm,bar width=11pt,ymin=0,ymax=100,
   symbolic x coords={Rhyme letter followed,Rhyme check passes,Strictly valid},xtick=data,ylabel={poems (\%)},
   legend style={at={(0.5,1.04)},anchor=south,legend columns=3,draw=none},enlarge x limits=0.22,
   nodes near coords,nodes near coords style={font=\scriptsize}]
@@ -414,7 +414,7 @@ and we read only the rhyme-letter effect, which is 48 points, as clear. The deci
 \end{tikzpicture}
 \caption{M5 on the 633 shared prompts. The rhyme letter is followed far more often; strict validity changes little.}
 \label{fig:m5}
-\end{figure}
+\end{figure*}
 
 \begin{answer}[RQ5: answer]
 It makes the model follow the rhyme (83\% against 35\%) and raises the rhyme check by about eight points, without hurting
