@@ -4,7 +4,7 @@
 All numbers come from the report files our pipeline writes to Google Drive (headroom audit, prosody verifier, strict re-scoring, hemistich search, rhyme-letter training). Intervals in brackets
 are 95\% bootstrap intervals over prompts. ``Points'' (pp) are percentage points.
 
-\subsection{RQ1: Can Shaer be reproduced?}
+\subsection{Baseline check: the four reference runs}
 \label{sec:res-repro}
 Table~\ref{tab:repro} shows the four baseline runs next to the published numbers.
 
@@ -46,13 +46,14 @@ paper; training ran over several Colab sessions with resumption, and the paper d
 cannot say whether this gap is unusual. We treat the released poems as the main sample because it is what the paper's numbers describe, and
 the released adapter and the re-trained model as additional samples. The re-trained model is also the baseline for variant 2a.
 
-\begin{answer}[RQ1: answer]
-Partly. The published scores can be re-computed exactly from the released poems, and the untuned model matches.
-New poems from the released adapter and from our re-training are about 15 points lower on Shaer's own
-meter metric. We cannot tell whether the cause is precision, the inference engine or the checkpoint.
-\end{answer}
+\begin{plain}[What this means for the questions]
+The published scores can be re-computed exactly from the released poems, and the untuned model matches. New poems from the
+released adapter and from our re-training are about 15 points lower on Shaer's own meter metric, and we cannot tell whether
+the cause is precision, the inference engine or the checkpoint. We therefore treat the released poems as the main reference in
+\RQ{2} and use our re-training as the baseline in \RQ{4}.
+\end{plain}
 
-\subsection{RQ2: Can the verifier be trusted?}
+\subsection{RQ1: Can the verifier be trusted?}
 \label{sec:res-m1}
 Table~\ref{tab:m1} summarises the validation of the verifier on 1,000 human poems of the evaluation split and 1,000 of the test split.
 
@@ -88,13 +89,13 @@ planted rhyme break. Removing a single letter is the hardest damage to see (24\%
 confirm that it can say no (Table~\ref{tab:m3}): none of the 3,481 wrong-meter poems and none of the 1,487 mixed-rhyme poems
 is judged strictly valid, and only 0.6\% of the wrong-meter bayts and 0.3\% of the mixed-rhyme poems pass the rhyme check.
 
-\begin{answer}[RQ2: answer]
+\begin{answer}[RQ1: answer]
 Largely yes. The verifier accepts most human lines, rejects most damaged ones, catches all planted rhyme breaks and says
 no to both controls. It is not a perfect judge: it also rejects about 12\% of human hemistichs and misses small
 damage such as one missing letter. Section~\ref{sec:limits} comes back to this, and an expert gold set is planned.
 \end{answer}
 
-\subsection{RQ3: How valid are the poems?}
+\subsection{RQ2: How valid are the poems, and how much does the classifier overstate it?}
 \label{sec:res-measure}
 
 \paragraph{The headroom audit.} Simple checks on the written text already show three gaps (Table~\ref{tab:m0}). The released
@@ -224,14 +225,14 @@ Our re-training & 4.6 & \textbf{5.3} & 7.8 & 9.6 & 3.2 \\
 \end{tabular}
 \end{table*}
 
-\begin{answer}[RQ3: answer]
+\begin{answer}[RQ2: answer]
 Far fewer poems are correct than Shaer's metric suggests. Only 9.0\% of the released poems and about 5\% of our own
 generations are strictly valid, against 55\% of human poems. The classifier accepts 95\% of the released bayts; the
 verifier 54\%. Validity collapses with length, and rhyme is nearly as weak as meter. No setting of the verifier changes
 this conclusion.
 \end{answer}
 
-\subsection{RQ4: Does verifier-guided search beat best-of-$N$?}
+\subsection{RQ3: Does verifier-guided search beat best-of-$N$?}
 \label{sec:res-search}
 
 \paragraph{Development sweep.} On the 400 evaluation prompts we compared best-of-$N$ ($N=1,2,4,8,16$) with five search settings
@@ -344,14 +345,14 @@ I2 search & 82.4 & 0.80 & 98.6 & 0.48 & 0.12 \\
 \end{tabular}
 \end{table*}
 
-\begin{answer}[RQ4: answer]
+\begin{answer}[RQ3: answer]
 Yes, by a wide margin. At the pre-registered setting the hemistich search makes 67.3\% of poems strictly valid, against 16.2\%
 for best-of-4, using about half as many generated tokens, and the independent BiLSTM agrees that the lines are better.
 In running time it is about 30\% slower than best-of-4 in our implementation (and 2.6 times slower than best-of-2), and diversity and copying proxies are unchanged. About
 one poem in three still contains a hemistich that nothing could fix within eight tries.
 \end{answer}
 
-\subsection{RQ5: Does a rhyme letter in the prompt help?}
+\subsection{RQ4: Does a rhyme letter in the prompt help?}
 \label{sec:res-rhyme}
 
 \paragraph{Training.} Variant 2a trained for 4,328 steps over seven Colab sessions. The evaluation loss was lowest, 2.2955, at step 2,800,
@@ -416,7 +417,7 @@ and we read only the rhyme-letter effect, which is 48 points, as clear. The deci
 \label{fig:m5}
 \end{figure*}
 
-\begin{answer}[RQ5: answer]
+\begin{answer}[RQ4: answer]
 It makes the model follow the rhyme (83\% against 35\%) and raises the rhyme check by about eight points, without hurting
 length, diversity or copying. It does not make the poems much more valid overall: strict validity rises by 2.8 points on the
 prompts compared, which is within the sampling noise of one run. Meter is the part the rhyme line cannot fix.
