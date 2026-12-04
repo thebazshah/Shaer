@@ -24,9 +24,9 @@ on Shaer's meter metric than the released poems. Our three candidate causes (pre
 Every system was sampled once per prompt, with one seed, and we have no seed-to-seed variance for training. The one noise estimate we have
 (18.8\% against 20.4\% strictly valid for the same weights sampled twice) suggests differences of one or two points should not be over-read.
 
-\paragraph{5. The rhyme-letter result is preliminary.} Only variant 2a was run, with one training run, and the comparison reported here covers 633 short
+\paragraph{5. The rhyme-letter result is preliminary.} Only one variant (the rhyme letter in the prompt) was run, with one training run, and the comparison reported here covers 633 short
 (1--3 bayt) poems, not all 3,481 test prompts; the full comparison is pending. At test time the prompt asks for the rhyme of the
-\emph{human} poem, which an actual user would have to supply. The check that 2a keeps diversity and copying unchanged uses proxies only (point 3). Variants 2b and 2c were not run.
+\emph{human} poem, which an actual user would have to supply. The check that the rhyme-letter model keeps diversity and copying unchanged uses proxies only (point 3). Clean-data training and self-training were not run.
 
 \paragraph{6. Search costs and a ceiling.} The search is slower than best-of-4 by about 30\% in GPU time in our implementation,
 and 34\% of poems contain a hemistich it could not fix in eight tries. We tested one model, one setting on the test set, and a development sweep on 400 prompts.

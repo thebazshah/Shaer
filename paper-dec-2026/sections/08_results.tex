@@ -44,7 +44,7 @@ separate: (i) \emph{precision}, since the adapter was trained on a 4-bit base bu
 poems came from. Our training reached a best evaluation loss of 2.3205 at step 2,400, against 2.2074 at step 3,000 in the
 paper; training ran over several Colab sessions with resumption, and the paper does not report seed-to-seed variance, so we
 cannot say whether this gap is unusual. We treat the released poems as the main sample because it is what the paper's numbers describe, and
-the released adapter and the re-trained model as additional samples. The re-trained model is also the baseline for variant 2a.
+the released adapter and the re-trained model as additional samples. The re-trained model is also the baseline for the rhyme-letter model.
 
 \begin{plain}[What this means for the questions]
 The published scores can be re-computed exactly from the released poems, and the untuned model matches. New poems from the
@@ -355,8 +355,8 @@ one poem in three still contains a hemistich that nothing could fix within eight
 \subsection{RQ4: Does a rhyme letter in the prompt help?}
 \label{sec:res-rhyme}
 
-\paragraph{Training.} Variant 2a trained for 4,328 steps over seven Colab sessions. The evaluation loss was lowest, 2.2955, at step 2,800,
-and that checkpoint is the one used for the final generation. (Losses of 2a and the re-trained model are not comparable, because 2a has an extra prompt line.)
+\paragraph{Training.} The rhyme-letter model trained for 4,328 steps over seven Colab sessions. The evaluation loss was lowest, 2.2955, at step 2,800,
+and that checkpoint is the one used for the final generation. (Losses of the rhyme-letter model and the re-trained model are not comparable, because the former has an extra prompt line.)
 The generation of all 3,481 test poems took 7,897 seconds.
 
 \paragraph{What is compared.} The report for the comparison of runs covers the 633 test prompts for which every run in
@@ -367,7 +367,7 @@ Table~\ref{tab:m5} and below are to be updated then.}
 \begin{table*}[t]
 \centering
 \caption{Rhyme-letter training on the 633 shared test prompts (1--3 bayts), letters mode, margin 1.5; per cent of poems with 95\% intervals.
-``Rhyme letter followed'' is the share of poems whose raw\={\i} is the requested one. 2a is the checkpoint with the lowest evaluation loss (step 2,800);
+``Rhyme letter followed'' is the share of poems whose raw\={\i} is the requested one. The rhyme-letter model is the checkpoint with the lowest evaluation loss (step 2,800);
 the two rows below it are earlier or repeated samples of the same training run.}
 \label{tab:m5}
 \small
@@ -378,10 +378,10 @@ System & Strictly valid & Meter & Rhyme & Rhyme letter followed & Exact length &
 \midrule
 Released adapter & 17.7 [14.7, 20.7] & 22.8 & 67.6 & 38.6 [35.0, 42.4] & 98.9 & 76.0 \\
 Our re-training & 16.0 [13.1, 18.6] & 19.3 & 68.1 & 34.6 [30.9, 38.3] & 99.7 & 73.8 \\
-\textbf{2a rhyme letter in prompt} & \textbf{18.8 [15.8, 21.8]} & \textbf{24.0} & \textbf{75.8 [72.5, 79.2]} & \textbf{83.1 [80.2, 86.1]} & 99.2 & 78.3 \\
+\textbf{Rhyme-letter model} & \textbf{18.8 [15.8, 21.8]} & \textbf{24.0} & \textbf{75.8 [72.5, 79.2]} & \textbf{83.1 [80.2, 86.1]} & 99.2 & 78.3 \\
 \midrule
-2a, step 2,000 (sample) & 15.8 [13.1, 18.6] & 20.2 & 72.2 & 83.2 & 99.8 & 73.0 \\
-2a, step 2,800 (second sample) & 20.4 [17.2, 23.5] & 25.9 & 74.4 & 82.1 & 99.2 & 77.5 \\
+Rhyme-letter model, step 2,000 (sample) & 15.8 [13.1, 18.6] & 20.2 & 72.2 & 83.2 & 99.8 & 73.0 \\
+Rhyme-letter model, step 2,800 (second sample) & 20.4 [17.2, 23.5] & 25.9 & 74.4 & 82.1 & 99.2 & 77.5 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -391,7 +391,7 @@ for the re-trained model (+48.4 points [44.0, 52.9]). The model learned this ear
 (83.2\%). The rhyme check passes more often too (75.8\% against 68.1\%, $+$7.7 points [3.6, 12.3]).
 
 \paragraph{Overall validity moves only a little.} Strict validity rises from 16.0\% to 18.8\% ($+$2.8 points [$-$0.8, 6.6]); the
-interval includes zero, and McNemar's test (87 prompts only 2a gets right, 69 only the re-trained model, $p=0.17$) does not separate them. Meter
+interval includes zero, and McNemar's test (87 prompts only the rhyme-letter model gets right, 69 only the re-trained model, $p=0.17$) does not separate them. Meter
 improves a little more ($+$4.7 points [0.6, 8.8]) and the BiLSTM agrees ($+$4.5 points [1.0, 8.0]). The length stays almost exact, and diversity and copying do not change
 (distinct-2 96.4\% against 96.6\%; copied from the reference 1.1\% against 1.3\%). In binding mode the strictly valid share is 10.7\% against 10.4\%.
 
@@ -410,7 +410,7 @@ and we read only the rhyme-letter effect, which is 48 points, as clear. The deci
 \addplot[fill=gray!45,draw=none] coordinates {(Rhyme letter followed,38.6)(Rhyme check passes,67.6)(Strictly valid,17.7)};
 \addplot[fill=blue!40!black!60,draw=none] coordinates {(Rhyme letter followed,34.6)(Rhyme check passes,68.1)(Strictly valid,16.0)};
 \addplot[fill=teal,draw=none] coordinates {(Rhyme letter followed,83.1)(Rhyme check passes,75.8)(Strictly valid,18.8)};
-\legend{Released adapter,Our re-training,2a rhyme letter in prompt}
+\legend{Released adapter,Our re-training,Rhyme-letter model}
 \end{axis}
 \end{tikzpicture}
 \caption{Rhyme-letter training on the 633 shared prompts. The rhyme letter is followed far more often; strict validity changes little.}

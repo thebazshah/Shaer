@@ -145,15 +145,15 @@ compare the search with the best-of-$N$ whose budget is at least as large. We ca
 and five search settings; a rule fixed before the test run picked the search setting with the highest strict validity
 inside the budget of best-of-4 ($k=1$, $R=8$). It is then run once on the full test set.
 
-\subsection{Rhyme-letter training: telling the model the rhyme letter (variant 2a)}
+\subsection{Rhyme-letter training: telling the model the rhyme letter }
 \label{sec:m5}
-Shaer's prompt never mentions the rhyme, so the model has to guess it. Variant 2a adds one line to every prompt, before
+Shaer's prompt never mentions the rhyme, so the model has to guess it. The rhyme-letter model adds one line to every prompt, before
 the topic: \ar{حرف الروي: ن} (``rhyme letter: n''), where the letter is the raw\={\i} that the verifier finds in the poem
 itself. The training script, data and settings are otherwise those of the re-trained model; only the prompt changes. At test time the prompt
 asks for the raw\={\i} of the \emph{human poem} for that prompt, so we can measure whether it was followed. The comparison
 is paired by prompt with the re-trained model, and with the released adapter. A decision rule fixed in advance allows the next variants
-(2b, clean training data; 2c, rounds of self-training) only if 2a beats the re-trained model on strict validity or rhyme with a 95\%
-interval above zero and does not lose on diversity or copying. We report the rule but do not run 2b and 2c.
+(clean-data training and rounds of self-training) only if the rhyme-letter model beats the re-trained model on strict validity or rhyme with a 95\%
+interval above zero and does not lose on diversity or copying. We report the rule but do not run these variants.
 
 \subsection{Metrics and statistics}
 \label{sec:stats}
