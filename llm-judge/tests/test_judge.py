@@ -1,0 +1,319 @@
+import json
+import pathlib
+import sys
+import threading
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+import judge_core as jc  # noqa: E402
+
+PROMPTS = HERE.parent / "evaluation" / "judge_prompts_v2_strict.yaml"
+
+
+@pytest.fixture(scope="module")
+def crit():
+    return jc.load_criteria(PROMPTS)
+
+
+def make_data(n=60):
+    meters = ["الطويل", "الكامل", "البسيط"]
+    meta, poems = {}, {s: {} for s in jc.SYSTEMS}
+    for i in range(n):
+        pid = f"p{i:04d}"
+        b = [1, 2, 5, 9, 15][i % 5]
+        meta[pid] = {"meter": meters[i % 3], "form": "تام", "requested_bayts": b, "description": f"وصف {i}"}
+        for s in jc.SYSTEMS:
+            poems[s][pid] = "\n".join(f"شَطرٌ {k} من {s} {i}،" for k in range(2 * b))
+    return meta, poems
+
+
+class FakeClient:
+    model = "fake"
+
+    def __init__(self, fail_on=None):
+        self.calls = 0
+        self.lock = threading.Lock()
+        self.fail_on = fail_on or set()
+
+    def call(self, system, user, schema):
+        with self.lock:
+            self.calls += 1
+        if "ranking" in schema["properties"]:
+            text = json.dumps({"A": 3, "B": 4, "C": 2, "ranking": ["B", "A", "C"]})
+        else:
+            text = json.dumps({"A": 3, "B": 4, "C": 2})
+        return {"text": text, "usage": {"input_tokens": 1000, "output_tokens": 20, "thinking_tokens": 0, "cached_tokens": 0, "total_tokens": 1020},
+                "cost_usd": 0.001, "cost_source": "x", "finish": "STOP", "latency_sec": 0.01, "attempts": 1}
+
+
+def test_thirteen_criteria_and_base_text_is_verbatim(crit):
+    criteria, system = crit
+    assert len(criteria) == 13
+    assert [c.group for c in criteria].count("shaer") == 5
+    assert [c.group for c in criteria].count("prosody") == 3
+    assert [c.group for c in criteria].count("added") == 5
+    import yaml
+    base = yaml.safe_load(PROMPTS.read_text(encoding="utf-8"))
+    for c in criteria[:5]:
+        tpl = base["metrics"][c.key]["user_template"]
+        assert c.body in tpl                       # the base paper's scoring text, unchanged
+    assert "Return valid JSON only in this exact format" not in system
+    assert "A score of 5 should be rare" in system
+
+
+def test_normalisation_is_identical_across_sources():
+    a = "قِفَا نَبكِ مِن ذِكرَى حَبِيبٍ وَمَنزِلِ،"
+    b = "قفا نبك من ذكرى حبيب ومنزل"
+    c = "1. قفـا نبك من ذكرى حبيب ومنزل !!"
+    assert jc.normalize_hemistich(a) == jc.normalize_hemistich(b) == jc.normalize_hemistich(c) == b
+    assert jc.normalize_hemistich("ٱلْكِتَابُ ok 12") == "الكتاب"
+    assert jc.split_hemistichs("أ ب\n\n  \n،،\nج د\r\nه و") == ["أ ب", "ج د", "ه و"]
+    assert jc.format_poem(["أ", "ب", "ج"]) == "1. أ — ب\n2. ج"
+
+
+def test_sample_order_is_nested_and_stratified():
+    meta, _ = make_data(300)
+    o1 = jc.sample_order(meta, 2026)
+    assert sorted(o1) == sorted(meta)
+    assert jc.sample_order(meta, 2026) == o1                  # deterministic
+    assert jc.sample_order(meta, 7) != o1
+    first = o1[:60]
+    strata = {}
+    for pid in meta:
+        strata.setdefault((meta[pid]["meter"], jc.bucket_of(meta[pid]["requested_bayts"])), []).append(pid)
+    for ids in strata.values():                               # proportional to within about one prompt
+        share = len(ids) / len(meta) * 60
+        got = sum(1 for p in first if p in set(ids))
+        assert abs(got - share) <= 2
+
+
+def test_permutations_are_balanced_and_independent_of_n():
+    seed = 2026
+    perms = [jc.permutation_for(r, seed) for r in range(60)]
+    for b in range(10):
+        assert len(set(perms[b * 6:(b + 1) * 6])) == 6        # each block of six uses all six orders
+    for pos in range(3):
+        counts = {s: sum(1 for p in perms if p[pos] == s) for s in jc.SYSTEMS}
+        assert set(counts.values()) == {20}
+    assert [jc.permutation_for(r, seed) for r in range(60)] == perms
+
+
+def test_map_ids_and_hidden_system(tmp_path):
+    meta, poems = make_data(30)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    rows = jc.prepare_map(tmp_path, src, 12, seed=2026, model="m", log=lambda *a: None)
+    criteria, system = jc.load_criteria(PROMPTS)
+    assert len(rows) == 12
+    for r in rows:
+        assert sorted(r["order"]) == sorted(jc.SYSTEMS)
+        for p in jc.POSITIONS:
+            e = r["poems"][p]
+            assert e["poem_id"] == f"{r['prompt_id']}:{e['system']}"
+        for c in criteria:                                  # the judge never sees a system name or a poem id
+            seen = jc.build_user_prompt(c, r) + system
+            for s in jc.SYSTEMS:
+                assert s not in seen
+            assert r["prompt_id"] not in seen
+
+
+def test_prompt_contents_per_criterion(crit):
+    criteria, _ = crit
+    meta, poems = make_data(5)
+    row = jc.build_map_rows(jc.sample_order(meta, 1), 0, 1, meta, poems, 1)[0]
+    by = {c.key: jc.build_user_prompt(c, row) for c in criteria}
+    assert "Input description" in by["description_adherence"] and "Input description" not in by["meaning"]
+    assert "Requested meter" in by["meter"] and "Requested meter" not in by["rhyme"]
+    assert "Requested length" in by["length"] and "Requested length" not in by["meter"]
+    assert '"ranking"' in by["overall"] and '"ranking"' not in by["meaning"]
+    for t in by.values():
+        assert "Poem A:" in t and "Poem B:" in t and "Poem C:" in t
+
+
+def test_parse_scores(crit):
+    criteria, _ = crit
+    c, ov = criteria[1], criteria[-1]
+    assert jc.parse_scores('{"A": 1, "B": 5, "C": 3}', c) == {"A": 1, "B": 5, "C": 3}
+    assert jc.parse_scores('```json\n{"A":1,"B":5,"C":3}\n```', c)["B"] == 5
+    with pytest.raises(ValueError):
+        jc.parse_scores('{"A": 6, "B": 5, "C": 3}', c)
+    with pytest.raises(ValueError):
+        jc.parse_scores('{"A": 2, "B": 5}', c)
+    with pytest.raises(ValueError):
+        jc.parse_scores('{"A": 2, "B": 5, "C": 3}', ov)               # the overall call needs a ranking
+    assert jc.parse_scores('{"A": 2, "B": 5, "C": 3, "ranking": ["B","C","A"]}', ov)["ranking"] == ["B", "C", "A"]
+
+
+def test_usage_and_cost():
+    resp = {"usageMetadata": {"promptTokenCount": 2000, "candidatesTokenCount": 30, "thoughtsTokenCount": 70, "totalTokenCount": 2100}}
+    u = jc.extract_usage(resp)
+    assert (u.input_tokens, u.output_tokens, u.thinking_tokens, u.total_tokens) == (2000, 100, 70, 2100)
+    cost, src = jc.extract_cost(resp, u, 1.0, 10.0)
+    assert cost == pytest.approx((2000 * 1.0 + 100 * 10.0) / 1e6) and "price" in src
+    assert jc.extract_cost(resp, u, None, None) == (None, "no prices set")
+    cost, src = jc.extract_cost({"usageMetadata": {"costUsd": 0.5}}, u, None, None)
+    assert cost == 0.5 and "reported" in src
+
+
+def test_run_skips_done_and_grows_n(tmp_path, crit):
+    criteria, system = crit
+    meta, poems = make_data(60)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 5, seed=2026, model="m", log=lambda *a: None)
+    c1 = FakeClient()
+    st = jc.run_judge(tmp_path, c1, criteria, system, 5, workers=4, log=lambda *a: None)
+    assert st.made == 5 * 13 and c1.calls == 65
+    c2 = FakeClient()                                           # same N again: nothing is judged twice
+    st = jc.run_judge(tmp_path, c2, criteria, system, 5, workers=4, log=lambda *a: None)
+    assert st.made == 0 and c2.calls == 0
+    jc.prepare_map(tmp_path, src, 8, seed=2026, model="m", log=lambda *a: None)     # N grows: only the 3 new prompts
+    c3 = FakeClient()
+    st = jc.run_judge(tmp_path, c3, criteria, system, 8, workers=4, log=lambda *a: None)
+    assert st.made == 3 * 13 and c3.calls == 39
+    keys = [(r["prompt_id"], r["criterion"]) for r in jc.read_jsonl(tmp_path / "results.jsonl")]
+    assert len(keys) == len(set(keys)) == 8 * 13
+    first5 = {r["prompt_id"] for r in jc.read_jsonl(tmp_path / "map.jsonl")[:5]}
+    assert {k[0] for k in keys[:65]} == first5                  # the first run's prompts are the first of the longer one
+
+
+def test_resume_after_stop_and_half_written_line(tmp_path, crit):
+    criteria, system = crit
+    meta, poems = make_data(20)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 4, seed=2026, model="m", log=lambda *a: None)
+    ev = threading.Event()
+    class Stopper(FakeClient):
+        def call(self, *a):
+            out = super().call(*a)
+            if self.calls >= 20:
+                ev.set()
+            return out
+    st = jc.run_judge(tmp_path, Stopper(), criteria, system, 4, workers=2, window=4, stop_event=ev, log=lambda *a: None)
+    assert st.stopped == "stopped" and 20 <= st.made < 52
+    with open(tmp_path / "results.jsonl", "a", encoding="utf-8") as f:
+        f.write('{"prompt_id": "broken')                          # a line cut by a stop
+    done_before = len(jc.read_jsonl(tmp_path / "results.jsonl"))
+    st2 = jc.run_judge(tmp_path, FakeClient(), criteria, system, 4, workers=2, log=lambda *a: None)
+    assert done_before + st2.made == 52
+
+
+def test_errors_are_logged_and_retried_next_run(tmp_path, crit):
+    criteria, system = crit
+    meta, poems = make_data(10)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 2, seed=2026, model="m", log=lambda *a: None)
+
+    class Bad(FakeClient):
+        def call(self, s, u, schema):
+            out = super().call(s, u, schema)
+            if "Metric: Meter" in u:
+                out["text"] = "not json"
+            return out
+    st = jc.run_judge(tmp_path, Bad(), criteria, system, 2, workers=2, log=lambda *a: None)
+    assert st.errors == 2 and st.made == 2 * 12
+    assert len(jc.read_jsonl(tmp_path / "errors.jsonl")) == 2
+    st2 = jc.run_judge(tmp_path, FakeClient(), criteria, system, 2, workers=2, log=lambda *a: None)
+    assert st2.made == 2
+
+
+def test_budget_stops_and_fatal_error_stops(tmp_path, crit):
+    criteria, system = crit
+    meta, poems = make_data(10)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 6, seed=2026, model="m", log=lambda *a: None)
+    st = jc.run_judge(tmp_path, FakeClient(), criteria, system, 6, workers=2, window=4, max_cost_usd=0.02, log=lambda *a: None)
+    assert "budget" in st.stopped and st.cost_usd >= 0.02
+
+    class Fatal(FakeClient):
+        def call(self, *a):
+            raise jc.FatalAPIError("HTTP 403: bad key")
+    st2 = jc.run_judge(tmp_path, Fatal(), criteria, system, 6, workers=2, log=lambda *a: None)
+    assert "fatal" in st2.stopped
+
+
+def test_seed_change_is_refused(tmp_path):
+    meta, poems = make_data(10)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 3, seed=2026, model="m", log=lambda *a: None)
+    with pytest.raises(ValueError):
+        jc.prepare_map(tmp_path, src, 3, seed=5, model="m", log=lambda *a: None)
+
+
+def test_gemini_client_payload_and_http_handling():
+    class Resp:
+        def __init__(self, code, body=None, headers=None, text=""):
+            self.status_code, self._b, self.headers, self.text = code, body, headers or {}, text
+        def json(self):
+            return self._b
+    seq = [Resp(429, headers={"Retry-After": "0"}, text="slow"),
+           Resp(200, {"candidates": [{"content": {"parts": [{"text": '{"A":1,"B":2,"C":3}'}]}, "finishReason": "STOP"}],
+                      "usageMetadata": {"promptTokenCount": 500, "candidatesTokenCount": 12, "totalTokenCount": 512}})]
+    class Sess:
+        def __init__(self): self.sent = []
+        def post(self, url, headers, json, timeout):
+            self.sent.append((url, headers, json))
+            return seq.pop(0)
+    s = Sess()
+    cl = jc.GeminiClient("KEY", "gemini-4-hydrogen", price_in=1.0, price_out=4.0, session=s, extra_generation_config={"thinkingConfig": {"thinkingLevel": "low"}})
+    out = cl.call("sys", "user", {"type": "OBJECT"})
+    assert out["usage"]["input_tokens"] == 500 and out["usage"]["output_tokens"] == 12
+    assert out["cost_usd"] == pytest.approx((500 * 1.0 + 12 * 4.0) / 1e6)
+    url, headers, body = s.sent[-1]
+    assert url.endswith("/models/gemini-4-hydrogen:generateContent") and headers["x-goog-api-key"] == "KEY"
+    assert body["generationConfig"]["temperature"] == 0.0 and body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "low"}
+    assert body["generationConfig"]["responseMimeType"] == "application/json"
+    bad = jc.GeminiClient("KEY", session=type("S", (), {"post": lambda self, *a, **k: Resp(403, text="denied")})())
+    with pytest.raises(jc.FatalAPIError):
+        bad.call("s", "u", {})
+    with pytest.raises(jc.FatalAPIError):
+        jc.GeminiClient("")
+
+
+def test_report_and_csv(tmp_path, crit):
+    criteria, system = crit
+    meta, poems = make_data(40)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 12, seed=2026, model="m", log=lambda *a: None)
+    jc.run_judge(tmp_path, FakeClient(), criteria, system, 12, workers=3, log=lambda *a: None)
+    text = jc.report(tmp_path, criteria, reps=100)
+    assert "12 prompts with all 13 criteria" in text and "Win rates" in text and "Position bias" in text
+    assert (tmp_path / "scores.csv").exists() and (tmp_path / "judge_report.md").exists()
+    rows = (tmp_path / "scores.csv").read_text(encoding="utf-8-sig").splitlines()
+    assert len(rows) == 1 + 12 * 13 * 3
+
+
+def test_load_sources(tmp_path):
+    def w(name, rows):
+        p = tmp_path / name
+        p.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+        return p
+    sh = w("shaer.jsonl", [{"id": "a", "generated_text": "x\ny", "base_meter": "الطويل", "form": "تام", "requested_bayts": 1,
+                            "enhanced_description": "d"}, {"id": "b", "generated_text": "x\ny"}])
+    se = w("search.jsonl", [{"id": "a", "generated_text": "u\nv", "reference_completion": "h1\nh2", "base_meter": "الطويل",
+                             "requested_bayts": 1, "enhanced_description": "d"},
+                            {"id": "c", "generated_text": "u\nv", "reference_completion": "h1\nh2"}])
+    out = jc.load_sources(sh, se)
+    assert out["eligible"] == ["a"] and out["report"]["with_all_three"] == 1
+    assert out["poems"]["human"]["a"] == "h1\nh2" and out["meta"]["a"]["requested_bayts"] == 1
+
+
+def test_stop_button_keeps_calls_already_sent(tmp_path, crit, monkeypatch):
+    criteria, system = crit
+    meta, poems = make_data(10)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 3, seed=2026, model="m", log=lambda *a: None)
+    real = jc.cf.as_completed
+
+    def boom(futs):
+        it = real(futs)
+        yield next(it)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(jc.cf, "as_completed", boom)
+    with pytest.raises(KeyboardInterrupt):
+        jc.run_judge(tmp_path, FakeClient(), criteria, system, 3, workers=2, window=6, log=lambda *a: None)
+    monkeypatch.undo()
+    n_saved = len(jc.read_jsonl(tmp_path / "results.jsonl"))
+    assert n_saved >= 1                                            # in-flight calls were written, not lost
+    st = jc.run_judge(tmp_path, FakeClient(), criteria, system, 3, workers=2, log=lambda *a: None)
+    assert n_saved + st.made == 3 * 13

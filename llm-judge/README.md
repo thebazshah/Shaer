@@ -1,0 +1,65 @@
+# llm-judge
+
+LLM-as-a-judge study of poem **quality**: Google's Gemini (`gemini-4-hydrogen`) judges three poem sources written for the same
+prompts: the **human poems** (ceiling), the **poems the Shaer authors released**, and our **verifier-guided search poems**.
+Everything runs from one notebook, [`llm_as_a_judge.ipynb`](llm_as_a_judge.ipynb) (a CPU runtime is enough).
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/thebazshah/Shaer/blob/dev/llm-judge/llm_as_a_judge.ipynb)
+
+Add the Colab secret `GEMINI_API_KEY` (key icon in the left bar), open the notebook, and run the sections in order.
+
+## Design
+
+| | |
+|---|---|
+| Unit of judgement | one call = one prompt × one criterion; the judge sees the 3 anonymous poems (A, B, C) of that prompt and scores each 1-5 |
+| Order | seeded and **balanced**: every block of six prompts uses each of the six orders once, so each system is in each position equally often. The order depends only on the prompt's position in the sample, not on N |
+| Hidden ids | `judge/map.jsonl` stores for every prompt the order, the poem ids (`<prompt id>:<system>`) and the normalised text; the judge never sees a system name or an id |
+| Same treatment | all vowel marks, tatweel, punctuation, digits, Latin letters and markers removed; Persian/Urdu letter shapes mapped to Arabic; one numbered bayt per line, the same separator |
+| Sample | the first `N` prompts of a seeded order, stratified by meter and length bucket (prompts where all three poems exist). `N = 400` is the first 400 of `N = 3481` |
+| Scale | 1-5 with the Shaer paper's strict anchors and system prompt (`evaluation/judge_prompts_v2_strict.yaml`, text unchanged) |
+| Decoding | temperature 0, JSON answer with a response schema; no explanation |
+
+### The 13 criteria
+
+| # | criterion | group |
+|---|---|---|
+| 1-5 | description adherence, meaning, fluency, coherence, poeticness | the base paper's five (prompt text unchanged) |
+| 6-8 | meter, rhyme, length | prosody, each judged independently, with the requested meter / requested length given where needed |
+| 9-13 | naturalness of wording, rhyme-word naturalness, diction and classical register, progression and non-redundancy, overall quality (with a best-to-worst ranking) | added |
+
+### Stop and resume
+
+Same strategy as the other notebooks (`prosody-verifier/pv_colab.py`, `_phase`): the judge writes to the VM's disk and a background
+thread uploads every changed file to `MyDrive/shaer-prosody/judge/` through the Drive API (MD5-verified, JSONL only up to the last
+complete line), once more when the cell finishes or is stopped (a stop then halts *Run all*). A new session copies back what it
+resumes from. A call is identified by (prompt id, criterion); a finished call is never made again, so a stop or a crash costs at most
+the calls in flight, and raising `N` only adds the missing prompts. Failed calls go to `errors.jsonl` and are tried again next run.
+The stop button waits for calls already sent (they are paid for) and keeps their results.
+
+### Tokens and money
+
+Every result row has the input tokens, output tokens (answer + thinking) and `cost_usd`. The Gemini API reports tokens, not dollars:
+the cost is tokens × `PRICE_INPUT_PER_M` / `PRICE_OUTPUT_PER_M` (USD per million tokens, set in section 1), or the API's own cost field
+if a response carries one; with no prices it stays empty. `MAX_COST_USD` stops the run at a budget (it continues on the next run).
+The report prints the totals and the projected cost of all 3,481 prompts.
+
+## Files
+
+| File | What |
+|---|---|
+| `judge_core.py` | criteria and prompts, text normalisation, sampling and balanced orders, the Gemini client (tokens, cost, retries), the resumable runner, the report |
+| `judge_colab.py` | notebook helpers: Drive mirror (stop/resume), data lookup, preview, test call, run, report |
+| `llm_as_a_judge.ipynb` | the notebook (version = `judge_core.__version__`; bump both together) |
+| `tests/` | unit tests without a network (`python -m pytest llm-judge/tests`) |
+
+Reads (never written): `MyDrive/shaer-prosody/m4/test/selected/<condition>.jsonl` (search poems, with the human poem and the request
+facts), `MyDrive/shaer-repro-yehia/runs/e0/generations.jsonl` (released Shaer poems; else `shaer-prosody/m0/sources/e0`).
+Writes: `MyDrive/shaer-prosody/judge/` → `map.jsonl`, `results.jsonl`, `errors.jsonl`, `config.json`, `judge_report.md`, `scores.csv`.
+
+## Known limits (state them in the paper)
+
+* Three poems in one call can create contrast effects, so the absolute scores are not exactly comparable with the base paper's one-poem-at-a-time tables.
+* An LLM is weak at scanning Arabic prosody: the meter and rhyme scores need a check against the verifier (join `scores.csv` on the poem ids).
+* Gemini may recognise famous human poems from its training data.
+* One pass, one random order per prompt: the order is balanced but not repeated, so order noise is not measured.
