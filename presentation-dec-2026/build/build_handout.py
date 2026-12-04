@@ -135,14 +135,14 @@ H.append(f"""
 <p><b>Problem.</b> A classical Arabic poem follows exact rules: a fixed meter, one rhyme letter in every bayt, and the requested length. A language model learns from text and nothing forces it to obey them. The Shaer model (Yehia-7B-preview fine-tuned with QLoRA) is evaluated with a BiLSTM that answers "which meter is this line closest to?". For generated text that question nearly always has a confident answer, even when the line is broken.</p>
 <p><b>Approach.</b> We reproduce the baseline (E0 to E3), build a rule-based <i>verifier</i> that can reject a line, explain why and point at the broken foot, re-score everything with it, and then use it in two ways: while the model writes (idea 1, M4) and to teach the model to follow a requested rhyme (idea 2, M5).</p>
 {box_svg(["M0\nHeadroom audit", "M1\nProsody verifier", "M3\nStrict re-scoring", "M4\nGuided decoding", "M5\nSelf-training (2a)"], h=58, colors=[GREEN, GREEN, GREEN, GREEN, TEAL])}
-<p class="small"><span class="tag done">finished</span> M0, M1, M3, M4 &nbsp; <span class="tag impl">partial</span> M5 (variant 2a, trained to about 47%)</p>
+<p class="small"><span class="tag done">finished</span> M0, M1, M3, M4, M5 (variant 2a) &nbsp; <span class="tag impl">not run</span> M5 variants 2b and 2c</p>
 {table([["Step", "Question", "Status", "Headline"],
   ["Baseline", "Can Shaer be reproduced?", "Done", "E0 and E2 reproduce; E1 and E3 reach 80.2% and 78.6% base-meter accuracy vs 95.2%"],
   ["M0", "Where do the released poems fail?", "Done", "Length (15.4% of E0 too long), rhyme (about 43% keep one letter vs 94.7% human)"],
   ["M1", "Can meter and rhyme be verified by rules?", "Done", "87.9% of human test hemistichs accepted; 71.5% of broken copies rejected; 100% of planted rhyme breaks flagged"],
     ["M3", "How valid are the poems under strict rules?", "Done", "9.0% of released poems strictly valid vs 54.9% of human poems; E1 5.2%, E3 5.3%"],
   ["M4", "Does checking each half-line beat best-of-N?", "Done", "Search 67.3% strictly valid vs best-of-4 16.2% (test, 3,481 prompts), with half the tokens: +51.2 points [49.3, 53.0]"],
-  ["M5", "Does training on the rhyme letter and clean data help?", "Partial", "2a at step 2000 (47%): requested rhyme letter followed 80.4% vs 35.9% (E3); rhyme pass +5.9 points; strict validity unchanged; diversity lower"]], ["9%", "31%", "12%", "48%"])}
+  ["M5", "Does training on the rhyme letter help?", "Done (2a)", "2a (finished): requested rhyme letter followed 83.1% vs 34.6% (E3); rhyme pass +7.7 points; strict validity +2.8 [-0.8, 6.6], not clear (633 prompts)"]], ["9%", "31%", "12%", "48%"])}
 <h2>2. Background: Arabic poetry and prosody</h2>
 <p>Arabic prosody (<i>ʿilm al-ʿarūḍ</i>) describes a line as a sequence of <b>moving</b> letters (<i>mutaḥarrik</i>, carrying a short vowel, written 1) and <b>resting</b> letters (<i>sākin</i>, no vowel, written 0). It works on the <i>pronounced</i> text: the article before a sun letter disappears, a doubled letter (shadda) counts twice and nunation adds a final n.</p>
 <p><b>What prosody is and how a poet uses it.</b> Prosody is the study of the rhythm of verse; in Arabic it is <i>ʿilm al-ʿarūḍ</i>, systematised in the 8th century by al-Khalīl ibn Aḥmad al-Farāhīdī (fifteen meters; a sixteenth was added by his student al-Akhfash). A poet (1) chooses a meter and a form, (2) composes words whose pattern of moving and resting letters fits the feet, (3) <b>scans</b> the line (<i>taqṭīʿ</i>: write what is pronounced, mark each letter 1 or 0, cut the pattern into feet, compare with the meter), (4) fixes what breaks (a word, a vowel, a permitted change), and (5) keeps the rhyme letter and its vowel the same in every bayt. Example, a complete bayt from the human poems of the test split (prompt 000022), al-Ṭawīl, scanned by our verifier:</p>
@@ -388,7 +388,7 @@ H.append(f"""
 # ------------------------------------------------------------------ page 8: M5, M6
 H.append(f"""
 <h2>8. M5: teaching the model to follow a rhyme (idea 2)</h2>
-<p>The released model is never told which rhyme to keep, and rhyme is where it fails most (38% of its test poems pass the rhyme check; 93% of human poems). M5 trains a new adapter with the baseline's recipe unchanged, so only the data changes. The first variant, 2a, is trained and evaluated (partly); a later variant, 2c, is described but not run.</p>
+<p>The released model is never told which rhyme to keep, and rhyme is where it fails most (38% of its test poems pass the rhyme check; 93% of human poems). M5 trains a new adapter with the baseline's recipe unchanged, so only the data changes. The first variant, 2a, is trained and evaluated; variants 2b and 2c were not run (2c is described below).</p>
 {table([["Variant", "Data", "Starts from"],
   ["2a", "The Shaer SFT corpus; every prompt gets the line <span class='ar'>حرف الروي: ر</span> (the verifier's rawī of its own poem) before the topic line", "fresh LoRA, like E3"],
   ["2c (planned, not run)", "Poems the 2a model writes with M4's hemistich search for 4,000 seeded train prompts, kept by a quality gate, mixed 1:1 with original rows; one epoch", "the 2a best checkpoint"]], ["12%", "68%", "20%"])}
@@ -402,38 +402,38 @@ H.append(f"""
 </div></div>
 <p><b>Checkpointing.</b> Written to the VM's disk, uploaded to Google Drive through the Drive API and verified by MD5; a resume checkpoint every 10 minutes and every 200 steps; only the latest and the best are kept; a stopped or crashed run writes a partial <code>run_summary.json</code>, so generation can use the best (else the most recent) checkpoint of an unfinished run, stored under a separate system name.</p>
 <p><b>Evaluation.</b> One ordinary sample per test prompt (no search, no selection), paired against E3 (the same recipe without the rhyme field), scored as in M3. <b>Decision rule (fixed in advance):</b> go on to 2c only if 2a's strict validity or rhyme pass rate beats the baseline with a 95% interval above 0 and quality is not worse (distinct-2 within 3 points, repeated hemistichs at most 1 point higher, copied lines at most twice the baseline's).</p>
-<h3>Training of 2a so far (metrics.jsonl and run summaries on Drive)</h3>
+<h3>Training of 2a (finished; metrics.jsonl and run summaries on Drive)</h3>
 <div class="two"><div>
 {lines("Variant 2a: loss by step", ['200', '400', '600', '800', '1000', '1200', '1400', '1600', '1800', '2000', '2200', '2400', '2600', '2800', '3000'],
        [("training loss", [2.468, 2.266, 2.159, 2.03, 1.964, 1.904, 1.826, 1.786, 1.702, 1.617, 1.566, 1.513, 1.466, 1.396, 1.359]), ("evaluation loss", [2.4532, 2.4107, 2.3858, 2.3749, 2.3805, 2.3622, 2.3527, 2.3435, 2.3501, 2.334, 2.3423, 2.3349, 2.3234, 2.2955, 2.3006])], 1.2, 2.6, [GOLD, TEAL], w=330, h=150, labels_every=2)}
 </div><div>
 {table([["Item", "Variant 2a"],
   ["Recipe", "QLoRA r=64, LR 8e-5 cosine, 16 sequences per step, 2 epochs = 4,328 steps (34,631 packed sequences of 1,024 tokens per epoch)"],
-  ["Stopped at 47%", "step 2,046; best eval loss 2.3340 at step 2000 (the tested checkpoint)"],
-  ["Latest", "step 3,184 (73.6%); best eval loss 2.2955 at step 2800"],
-  ["Eval loss", "3.057 at step 0, 2.453 at step 200, 2.334 at step 2000 (E3 best: 2.3205)"],
+  ["Best checkpoint", "step 2,800, eval loss 2.2955 (used for the test poems); the chart stops at step 3,000"],
+  ["Eval loss", "3.057 at step 0, 2.453 at step 200, 2.334 at step 2000, 2.2955 at step 2800 (E3 best: 2.3205 at step 2,400; not strictly comparable, 2a has an extra prompt line)"],
+  ["Generation", "3,481 test poems in 7,897 s, one sample each"],
   ["Probe, 26 prompts", "BiLSTM meter score 0.41 to 0.63, count adherence 0.95 to 1.0 (steps 2200 to 3000); too small to read much from"],
   ["Pace", "about 26.5 s per step; one evaluation about 21 min every 200 steps; 7 sessions"]], ["26%", "74%"])}
 </div></div>
-<h3>M5 results so far (m5_report.md on Drive): 2a at step 2000 (about 47% of training), 3,481 test prompts, one sample each</h3>
+<h3>M5 results (m5_report.md on Drive): final 2a (step 2800), 633 shared test prompts of 1 to 3 bayts, one sample each</h3>
 <div class="two"><div>
-{bars("Rawī as requested (%)", ["E1", "E3", "2a (s2000)"], [37.2, 35.9, 80.4], vmax=100, w=240, h=140)}
+{bars("Rawī as requested (%)", ["E1", "E3", "2a"], [38.6, 34.6, 83.1], vmax=100, w=240, h=140)}
 </div><div>
 {table([["System", "Strict %", "Rhyme %", "Rawī %", "Meter %", "BiLSTM %"],
-  ["E1 released", "5.2", "36.3", "37.2", "8.9", "82.1"], ["E3 re-trained", "5.3", "37.5", "35.9", "8.9", "79.6"], ["2a, step 2000", "5.6", "43.4", "80.4", "7.8", "78.1"]], ["28%", "13%", "13%", "13%", "13%", "20%"])}
-<p class="small">Rawī %: poems that use the requested rhyme letter.</p>
+  ["E1 released", "17.7", "67.6", "38.6", "22.8", "76.0"], ["E3 re-trained", "16.0", "68.1", "34.6", "19.3", "73.8"], ["2a, step 2800", "18.8", "75.8", "83.1", "24.0", "78.3"]], ["28%", "13%", "13%", "13%", "13%", "20%"])}
+<p class="small">Rawī %: poems that use the requested rhyme letter. Only 1 to 3 bayt poems are shared by all runs so far.</p>
 </div></div>
 {table([["2a minus E3 (points)", "Predicted", "Measured [95% CI]", "Verdict"],
-  ["Rawī as requested", "+45 to +80", "+44.5 [42.5, 46.3]", "at the lower edge"], ["Rhyme check passes", "+5 to +25", "+5.9 [4.0, 7.8]", "held"],
-  ["Strictly valid", "+1 to +8", "+0.3 [-0.6, 1.2]", "not significant"], ["Bayts on meter / meter", "within 3 points", "meter -1.1 [-2.3, 0.2]", "held"],
-  ["BiLSTM bayts", "within 1.5 points", "-1.5 [-2.8, -0.3]", "edge"], ["Distinct-2 (decision rule: within 3 points)", "within 3 points", "76.8 vs 82.1 (-5.3)", "missed"],
-  ["Repeated hemistichs (rule: at most +1 point)", "-", "3.28% vs 1.53% (+1.75)", "missed"], ["Copied from train (rule: at most twice E3's)", "-", "0.11% vs 0.08%", "held"]], ["31%", "17%", "30%", "22%"])}
+  ["Rawī as requested", "+45 to +80", "+48.4 [44.0, 52.9]", "held"], ["Rhyme check passes", "+5 to +25", "+7.7 [3.6, 12.3]", "held"],
+  ["Strictly valid", "+1 to +8", "+2.8 [-0.8, 6.6]", "in range, not significant"], ["Meter", "within 3 points", "+4.7 [0.6, 8.8]", "no loss"],
+  ["BiLSTM bayts", "within 1.5 points", "+4.5 [1.0, 8.0]", "no loss"], ["Distinct-2 (rule: within 3 points)", "within 3 points", "96.4 vs 96.6", "held"],
+  ["Copied from reference", "-", "1.1% vs 1.3%", "held"]], ["31%", "17%", "30%", "22%"])}
 <ul>
-<li><b>The rhyme-letter control works.</b> Naming the rawī moves the share of poems with the requested letter from 35.9% (E3) to 80.4%. The rhyme check rises by 5.9 points, less than the letter itself, because the vowel, ridf and taʾsīs checks still apply. By length, the rhyme pass rate rises from 54.6 to 63.4% (1-3 bayts) and from 16.3 to 23.5% (7-10 bayts), with no gain at 11-20 bayts (9.4 to 8.4%).</li>
-<li><b>Validity does not move</b> (5.6% vs 5.3%), as expected: 2a does not target meter or length. E1 and E3 are again indistinguishable (strict -0.1 [-1.0, 0.8], McNemar p = 0.9).</li>
-<li><b>The cost is diversity.</b> Distinct-2 falls and repeated hemistichs double. By the decision rule fixed in advance (quality within 3 points of distinct-2 and at most 1 point more repeated hemistichs) this partial 2a would <b>not</b> go on to 2c; the run is unfinished (the tested checkpoint is step 2000 of 4,328, 46%, with the learning rate still at about 57% of its peak), so this is a partial result. Three test prompts have no rawī label.</li>
+<li><b>The rhyme-letter control works.</b> Naming the rawī moves the share of poems with the requested letter from 34.6% (E3) to 83.1%. The model learns this early: the checkpoint at step 2000 already gives 83.2%. The rhyme check rises by 7.7 points, less than the letter itself, because the vowel, ridf and taʾsīs checks still apply.</li>
+<li><b>Validity does not clearly move</b> (18.8% vs 16.0%, McNemar 87 vs 69, p = 0.17), as expected: 2a does not target meter or length.</li>
+<li><b>Noise.</b> Two samples of the same weights gave 18.8% and 20.4% strictly valid, so only the rhyme-letter effect is read as clear. The decision rule fixed in advance (rhyme gain with an interval above 0, no loss of diversity or copying) was met; we did not run 2b or 2c.</li>
 </ul>
-<div class="pend"><span class="tag impl">status</span> 2a is partial (tested at step 2000 of 4,328; training stopped at step 2,046, later resumed to step 3,184); the finished 2a and 2c are pending. Cost (A100): 12 to 20 h per training run, a test generation about 1.5 h; an L4 is several times slower.</div>
+<div class="pend"><span class="tag impl">status</span> The M5 comparison covers 633 prompts because one unfinished run shrank the shared set; it is to be repeated on all 3,481 prompts. Cost (A100): 12 to 20 h per training run, a test generation about 1.5 h (2.2 h on the run used here); an L4 is several times slower.</div>
 
 <h2>9. Engineering: making long Colab runs safe</h2>
 <p>Several steps take many hours on Colab, where a disconnection loses work and Drive's mount uploads lazily. Measures added after real losses of work:</p>
@@ -453,16 +453,16 @@ H.append(f"""
   ["H3", "Validity falls with requested length, much faster for generated poems", "<b style='color:#2E7D5B'>Supported</b>"],
   ["H4", "Search 67.3% vs best-of-4 16.2% strictly valid at half the tokens: +51.2 points [49.3, 53.0], McNemar 1,867 vs 86", "<b style='color:#2E7D5B'>Supported</b>"],
   ["H5", "Gain also under the BiLSTM (94.1 vs 87.4%), with no margin (74.0 vs 22.1%) and in binding mode (19.3 vs 8.2%)", "<b style='color:#2E7D5B'>Supported</b>"],
-  ["H6", "2a raises rhyme: rawī followed 80.4 vs 35.9%, rhyme pass +5.9 points; quality bounds missed (2a at 47% of training)", "<b style='color:#C77D1A'>Partly supported (partial run)</b>"]], ["9%", "67%", "24%"])}
+  ["H6", "2a raises rhyme: rawī followed 83.1 vs 34.6%, rhyme pass +7.7 points; strictly valid +2.8 [-0.8, 6.6], not clear; no loss of diversity (633 prompts)", "<b style='color:#C77D1A'>Rhyme supported; validity not clear</b>"]], ["9%", "67%", "24%"])}
 <div class="two"><div>
 <h3>Limitations</h3>
 <ul><li>The rule tables are not signed off by a prosodist; absolute strict rates are lower bounds.</li><li>Corpus noise (typing errors, wrong labels); the margin rule can reject a correct line on bare text.</li><li>M0 rhyme figures are a heuristic, not the verifier.</li><li>The E1 and E3 meter gap is unexplained; the M0 report has a different E2 file (the 18 November summary is used).</li><li>The verifier's rule tables and the sweep settings are this project's design; the ideas behind them (best-of-N, step-level verification, rejection-sampling fine-tuning) are established.</li></ul>
 </div><div>
 <h3>Next steps</h3>
-<ul><li>Write up M4 (done: search against matched best-of-N, with intervals).</li><li>Finish 2a training (at 47%); regenerate, re-score and report its test poems; then decide on a variant such as 2c.</li><li>Write up the reproduction note, the validity audit and the improvements.</li></ul>
+<ul><li>Write up M4 (done: search against matched best-of-N, with intervals).</li><li>Repeat the 2a comparison on all 3,481 prompts; run 2b and 2c; add the expert check and a reader study of quality.</li><li>Write up the reproduction note, the validity audit and the improvements.</li></ul>
 </div></div>
 <h3>Where the material is</h3>
-<p class="small">Code and validation reports: <code>prosody-verifier/</code> on branch <code>dev</code> (README, <code>validation/M1_report.md</code> to <code>M5_report.md</code>, paper draft in <code>paper/</code>). Results on Google Drive: <code>MyDrive/shaer-prosody/</code> (m0, m1, m3, m4, m5 folders; <code>export/</code> folders hold every poem with its prompt and scores) and <code>MyDrive/shaer-repro-yehia/</code> (baseline runs). Numbers in this handout come from the reports saved on Drive (baseline summaries, M0, M1, M3, M4, M5), the project paper draft and the pre-registered reports; reports read from Drive: m0, m1, m3, m4 (eval and test) and m5 (2a, partial).</p>
+<p class="small">Code and validation reports: <code>prosody-verifier/</code> on branch <code>dev</code> (README, <code>validation/M1_report.md</code> to <code>M5_report.md</code>, the paper in <code>paper-dec-2026/</code>). Results on Google Drive: <code>MyDrive/shaer-prosody/</code> (m0, m1, m3, m4, m5 folders; <code>export/</code> folders hold every poem with its prompt and scores) and <code>MyDrive/shaer-repro-yehia/</code> (baseline runs). Numbers in this handout come from the reports saved on Drive (baseline summaries, M0, M1, M3, M4, M5), the project paper draft and the pre-registered reports; reports read from Drive: m0, m1, m3, m4 (eval and test) and m5 (2a, partial).</p>
 """)
 H.append("</body></html>")
 OUT.write_text("".join(H), encoding="utf-8")

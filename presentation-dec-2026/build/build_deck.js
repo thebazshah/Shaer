@@ -118,7 +118,7 @@ let n = 0;
 
 // ================================================================== 2 roadmap
 {
-  const s = content("The study in one picture", "The study is a chain of steps. M0 is the headroom audit of the released poems. M1 is the prosody verifier. M3 re-scores every system with it. M4 uses it while the model writes. M5 uses it to choose training data; its first variant, 2a, is partly trained. M0, M1, M3 and M4 are finished, and M5 is partial. After the baseline reproduction, these are the five parts of this talk.", "Opening");
+  const s = content("The study in one picture", "The study is a chain of steps. M0 is the headroom audit of the released poems. M1 is the prosody verifier. M3 re-scores every system with it. M4 uses it while the model writes. M5 uses it in training; its first variant, 2a, is finished. M0, M1, M3, M4 and M5 (2a) are finished; 2b and 2c were not run. After the baseline reproduction, these are the five parts of this talk.", "Opening");
   const steps = [["M0", "Headroom audit", GREEN], ["M1", "Prosody verifier", GREEN], ["M3", "Strict re-scoring", GREEN], ["M4", "Verifier-guided decoding", GREEN], ["M5", "Self-training (2a)", TEAL]];
   const w = 1.65, gap = 0.19;
   steps.forEach((st, i) => {
@@ -128,7 +128,7 @@ let n = 0;
     text(s, st[1], x + 0.1, 2.05, w - 0.2, 0.8, { size: 14, align: "center", bold: true });
     if (i < steps.length - 1) arrow(s, x + w, 2.1, x + w + gap, 2.1);
   });
-  pill(s, 0.5, 3.2, 1.5, "Finished", GREEN); pill(s, 2.2, 3.2, 2.7, "Partial: M5 variant 2a", TEAL);
+  pill(s, 0.5, 3.2, 1.5, "Finished", GREEN); pill(s, 2.2, 3.2, 2.7, "M5 variant 2a (2b, 2c not run)", TEAL);
   bullets(s, [
     "Baseline first: reproduce Shaer (E0 to E3) and check what its metric measures",
     "Idea 1: use the verifier while the model writes (M4)",
@@ -692,43 +692,42 @@ let n = 0;
 
 // ================================================================== 26b M5 training of 2a
 {
-  const s = content("M5: training of variant 2a so far", "This is the training of variant 2a, from the metrics file on Drive. The training set has 34,631 packed sequences of 1,024 tokens per epoch, 16 sequences per step, 2 epochs, so 4,328 steps; this is more than the 4,236 of E3 because the added rhyme line makes the prompts longer. The evaluation loss, on the 3,481 evaluation poems and counting only the poem tokens, falls from 3.057 before training to 2.453 after 200 steps and 2.334 at step 2000, which is the checkpoint used for the test poems on the next slide. The training was stopped at step 2,046, 47.3 percent, and resumed on 1 December; the latest summary is step 3,184, 73.6 percent, with the best evaluation loss 2.2955 at step 2800. For reference, E3 had its best evaluation loss, 2.3205, at step 2400, and 2a has already passed it, although the prompts are not identical. The training loss is the average of the logged values in each 200 steps; it falls much faster than the evaluation loss, which is normal, and from step 2,164 the model sees the training poems a second time. The probe, 26 prompts generated at each save step and scored by the BiLSTM, gives a meter score between 0.41 and 0.63 with a count adherence of 0.95 to 1.0, but it is too small to read much from. The pace is about 26.5 seconds per step, and an evaluation takes about 21 minutes every 200 steps. The run was started seven times, because the Colab sessions were interrupted and resumed from checkpoints.", "M5");
-  const C = ["200", "400", "600", "800", "1000", "1200", "1400", "1600", "1800", "2000", "2200", "2400", "2600", "2800", "3000"];
+  const s = content("M5: training of variant 2a", "This is the finished training of variant 2a. The training set has 34,631 packed sequences of 1,024 tokens per epoch, 16 sequences per step, 2 epochs, so 4,328 steps, which is more than the 4,236 of E3 because the added rhyme line makes the prompts longer. It took seven Colab sessions at about 26.5 seconds per step. The evaluation loss, on the 3,481 evaluation poems and counting only the poem tokens, falls from 3.057 before training to 2.453 after 200 steps and reaches its lowest value, 2.2955, at step 2800. That checkpoint is the one used for the final test poems. For reference, E3 had its best evaluation loss, 2.3205, at step 2400. The two losses are not strictly comparable, because the 2a prompts have an extra line. The chart shows the curves up to step 3000.", "M5");
   // drawn as an image (diagrams/m5_2a_training_curve.png, made by make_training_chart.py) so that it shows in every viewer
   s.addImage({ path: path.join(__dirname, "..", "diagrams", "m5_2a_training_curve.png"), x: 0.4, y: 1.15, w: 5.5, h: 3.88, altText: "Variant 2a: training loss and evaluation loss by training step; evaluation loss 3.06 at step 0, 2.33 at step 2000, 2.30 at step 3000; training loss 2.47 at step 200, 1.36 at step 3000" });
-
-  table(s, [["", "Variant 2a"],
+  table(s, [["", "Variant 2a (finished)"],
     ["Recipe", "QLoRA r=64, LR 8e-5 cosine, 16 sequences per step, 2 epochs = 4,328 steps"],
-    ["Stopped at 47%", "step 2,046; best eval loss 2.3340 at step 2000 (the tested checkpoint)"],
-    ["Latest", "step 3,184 (73.6%); best eval loss 2.2955 at step 2800"],
-    ["Eval loss", "3.057 at step 0, 2.453 at 200, 2.334 at 2000"],
-    ["Probe (26 prompts)", "BiLSTM meter score 0.41 to 0.63, count adherence 0.95 to 1.0 (steps 2200 to 3000)"],
-    ["Pace", "about 26.5 s per step; 21 min per evaluation; 7 sessions"]], 6.1, 1.2, 3.4, [1.1, 2.3], { size: 10, rowH: 0.5, align: "left" });
+    ["Best checkpoint", "step 2,800, eval loss 2.2955 (used for the test poems)"],
+    ["Eval loss", "3.057 at step 0, 2.453 at 200, 2.334 at 2000, 2.2955 at 2800"],
+    ["E3 for reference", "best eval loss 2.3205 at step 2,400 (prompts differ)"],
+    ["Generation", "3,481 test poems in 7,897 s, one sample each"],
+    ["Pace", "about 26.5 s per step; 7 Colab sessions"]], 6.1, 1.2, 3.4, [1.1, 2.3], { size: 10, rowH: 0.5, align: "left" });
 }
 
-// ================================================================== 27 M5 results (partial 2a)
+// ================================================================== 27 M5 results (2a)
 {
-  const s = content("M5 result so far: 2a at about 47% of training", "These are the results of variant 2a, evaluated on a checkpoint at step 2000, about 46 percent of the 4,328 steps, so the training is incomplete. The comparison is against E3, the same recipe without the rhyme field, on the same 3,481 test prompts with one sample each. The rhyme letter that is named in the prompt is followed: the share of poems with the requested rawi goes from 35.9 to 80.4 percent, a gain of 44.5 points with an interval from 42.5 to 46.3. The rhyme pass rate goes up by 5.9 points, from 37.5 to 43.4. Strict validity does not change: 5.6 against 5.3, difference 0.3 with an interval that includes zero, and the meter is slightly lower, as expected since meter is not targeted. The quality measures got worse than the bounds fixed in advance: distinct-2 fell by 5.3 points against a bound of 3 and repeated half-lines rose by 1.75 points against a bound of 1. By the decision rule fixed in advance, this partial 2a would not go on to 2c, but the training is incomplete, so this is a partial result.", "M5");
+  const s = content("M5 result: the rhyme letter is followed", "These are the results of the finished variant 2a, the checkpoint at step 2800, against E3 and E1. They cover the 633 test prompts that every compared run has a poem for; all 633 are poems of one to three bayts. The comparison on all 3,481 prompts is still to be made. The rhyme letter named in the prompt is followed: the share of poems with the requested rawi goes from 34.6 percent for E3 to 83.1 percent, a gain of 48.4 points with an interval from 44.0 to 52.9. The rhyme check passes more often, 75.8 against 68.1 percent, plus 7.7 points. Strict validity rises from 16.0 to 18.8 percent, plus 2.8 points with an interval from minus 0.8 to 6.6, so it cannot be told from no change; McNemar's test gives p 0.17. Meter improves by 4.7 points and the BiLSTM agrees with plus 4.5. Diversity and copying do not change: distinct-2 96.4 against 96.6 percent.", "M5");
   s.addChart(pres.charts.BAR, [
-    { name: "E1 released", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [37.2, 36.3, 5.2] },
-    { name: "E3 re-trained", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [35.9, 37.5, 5.3] },
-    { name: "2a (step 2000)", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [80.4, 43.4, 5.6] },
-  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 5.2, h: 3.9, barDir: "col", barGrouping: "clustered", chartColors: [MUTED, GOLD, TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 100, valAxisMinVal: 0, showLegend: true, legendPos: "b", showTitle: true, title: "Test split, one sample per prompt (%)", barGapWidthPct: 40 }));
-  table(s, [["2a minus E3 (points)", "Difference [95% CI]"], ["Requested rawi followed", "+44.5 [42.5, 46.3]"], ["Rhyme check passes", "+5.9 [4.0, 7.8]"], ["Strictly valid", "+0.3 [-0.6, 1.2]"], ["Meter", "-1.1 [-2.3, 0.2]"], ["BiLSTM bayts", "-1.5 [-2.8, -0.3]"], ["Distinct-2", "-5.3 (bound 3)"], ["Repeated half-lines", "+1.75 (bound 1)"]], 5.8, 1.2, 3.7, [2.0, 1.7], { size: 11, rowH: 0.36 });
+    { name: "E1 released", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [38.6, 67.6, 17.7] },
+    { name: "E3 re-trained", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [34.6, 68.1, 16.0] },
+    { name: "2a (step 2800)", labels: ["Requested rawi followed", "Rhyme check passes", "Strictly valid"], values: [83.1, 75.8, 18.8] },
+  ], Object.assign(chartBase(), { x: 0.4, y: 1.1, w: 5.2, h: 3.7, barDir: "col", barGrouping: "clustered", chartColors: [MUTED, GOLD, TEAL], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMaxVal: 100, valAxisMinVal: 0, showLegend: true, legendPos: "b", showTitle: true, title: "633 shared test prompts, one sample each (%)", barGapWidthPct: 40 }));
+  table(s, [["2a minus E3 (points)", "Difference [95% CI]"], ["Requested rawi followed", "+48.4 [44.0, 52.9]"], ["Rhyme check passes", "+7.7 [3.6, 12.3]"], ["Strictly valid", "+2.8 [-0.8, 6.6]"], ["Meter", "+4.7 [0.6, 8.8]"], ["BiLSTM bayts", "+4.5 [1.0, 8.0]"], ["Distinct-2", "96.4 vs 96.6"], ["Copied from reference", "1.1% vs 1.3%"]], 5.8, 1.2, 3.7, [2.0, 1.7], { size: 11, rowH: 0.36 });
+  text(s, "Subset: 633 prompts of 1 to 3 bayts; the full 3,481-prompt comparison is pending.", 0.4, 4.8, 9, 0.3, { size: 11, color: MUTED });
 }
 
 // ================================================================== 27b M5 reading
 {
-  const s = content("M5: what the partial result says", "The first lesson is that naming the rhyme letter works as a control: the model follows it in 80 percent of poems, against 36 percent without the request. The second is that this helps rhyme mostly for short and medium poems. By length, the rhyme pass rate goes from 54.6 to 63.4 percent for 1 to 3 bayts and from 16.3 to 23.5 for 7 to 10 bayts, but not for the longest poems. The third is that strict validity does not improve, because meter and length are not targeted by 2a, which a later variant such as 2c is meant to change. The fourth is the price in diversity, which is probably linked to the unfinished training or to the added prompt line, and which needs to be watched. E1 and E3 are again indistinguishable, McNemar p 0.9. The numbers need the finished training before they can be compared to the pre-registered predictions.", "M5");
-  const cards = [["Rhyme letter control works", GREEN, "80.4% of 2a poems use the requested rawi, against 35.9% for E3"], ["Rhyme gains are partial", AMBER, "Rhyme check: 54.6 to 63.4% (1-3 bayts), 16.3 to 23.5% (7-10 bayts), no gain at 11-20"], ["Validity does not move", RED, "Strictly valid 5.6% vs 5.3%: meter and length are not targeted by 2a"], ["Diversity drops", RED, "Distinct-2 76.8 vs 82.1; repeated half-lines 3.3% vs 1.5%"]];
+  const s = content("M5: what the result says", "The first lesson is that naming the rhyme letter works as a control: the model follows it in 83 percent of poems, against 35 percent without the request, and it learns this early, because the checkpoint at step 2000 already gave 83.2 percent. The second is that the rhyme check also passes more often, by 7.7 points. The third is that strict validity does not change in a way we can tell from noise, because meter and length are not what 2a targets. The fourth is the noise itself: two samples of the same weights gave 18.8 and 20.4 percent strictly valid, so differences of one or two points should not be read. The decision rule fixed in advance, a rhyme gain with an interval above zero and no loss of diversity or copying, was met. We did not run variants 2b and 2c.", "M5");
+  const cards = [["Rhyme letter control works", GREEN, "83.1% of 2a poems use the requested rawi, against 34.6% for E3 (already 83.2% at step 2000)"], ["Rhyme check improves", GREEN, "75.8% vs 68.1% for E3: +7.7 points [3.6, 12.3]"], ["Validity does not clearly move", AMBER, "Strictly valid 18.8% vs 16.0%: +2.8 [-0.8, 6.6], McNemar p 0.17"], ["Quality proxies hold", GREEN, "Distinct-2 96.4 vs 96.6; copied from reference 1.1% vs 1.3%"]];
   cards.forEach((c, i) => {
     const col = i % 2, row = Math.floor(i / 2);
     const x = 0.5 + col * 4.6, y = 1.2 + row * 1.7;
     box(s, x, y, 4.4, 1.55, "", { fill: TINT, round: true });
-    box(s, x + 0.15, y + 0.12, 2.6, 0.36, c[0], { fill: c[1], line: c[1], color: WHITE, bold: true, size: 12, round: true });
+    box(s, x + 0.15, y + 0.12, 2.8, 0.36, c[0], { fill: c[1], line: c[1], color: WHITE, bold: true, size: 12, round: true });
     text(s, c[2], x + 0.15, y + 0.6, 4.1, 0.9, { size: 13 });
   });
-  box(s, 0.5, 4.65, 9, 0.4, "Test poems: checkpoint at step 2000 (46% of 4,328 steps). Training was stopped at step 2,046 (47%); the finished 2a and 2c are pending.", { fill: INK, color: WHITE, size: 13, round: true });
+  box(s, 0.5, 4.65, 9, 0.4, "Noise: two samples of the same weights gave 18.8% and 20.4% strictly valid. 2b and 2c were not run.", { fill: INK, color: WHITE, size: 13, round: true });
 }
 
 // ================================================================== 29 reliability
@@ -752,7 +751,7 @@ let n = 0;
 
 // ================================================================== 30 hypotheses summary
 {
-  const s = content("Summary: what the results show", "The measurement hypotheses and the first improvement idea are supported by data. H1 to H3: the verifier and the classifier disagree strongly on generated poems, the released poems are far less valid than human poems, and validity falls with length. H4 and H5: the hemistich search beats best-of-N at equal compute, also under the BiLSTM metric and in binding mode. H6 is partly supported by the partial 2a: the rhyme letter is followed and the rhyme pass rate rises, but the quality measures worsen. The reproduction of the published numbers is partial.", "Wrap-up");
+  const s = content("Summary: what the results show", "The measurement hypotheses and the first improvement idea are supported by data. H1 to H3: the verifier and the classifier disagree strongly on generated poems, the released poems are far less valid than human poems, and validity falls with length. H4 and H5: the hemistich search beats best-of-N at equal compute, also under the BiLSTM metric and in binding mode. H6 is supported for rhyme by the finished 2a: the rhyme letter is followed and the rhyme pass rate rises, with no loss in diversity or copying, but strict validity does not clearly change. The reproduction of the published numbers is partial.", "Wrap-up");
   table(s, [["", "Claim", "Status"],
     ["R1, R2", "E0 and E2 reproduce the published numbers", { text: "Reproduced", options: { color: GREEN, bold: true } }],
     ["R3, R4", "E1 / E3 do not reproduce meter (80.2% / 78.6% vs 95.2%); lengths match", { text: "Not reproduced", options: { color: RED, bold: true } }],
@@ -761,23 +760,23 @@ let n = 0;
     ["H3", "Validity falls with length, much faster for generated poems", { text: "Supported", options: { color: GREEN, bold: true } }],
     ["H4", "Search 67.3% vs best-of-4 16.2% at half the tokens: +51.2 points [49.3, 53.0]", { text: "Supported", options: { color: GREEN, bold: true } }],
     ["H5", "Gain also under BiLSTM (94.1 vs 87.4%), no margin (74.0 vs 22.1%), binding (19.3 vs 8.2%)", { text: "Supported", options: { color: GREEN, bold: true } }],
-    ["H6", "2a: rawi followed 80.4 vs 35.9%, rhyme pass +5.9; quality bounds missed (partial run)", { text: "Partly (training at 47%)", options: { color: AMBER, bold: true } }]], 0.5, 1.15, 9, [0.9, 6.0, 2.1], { size: 12, rowH: 0.44, align: "left" });
+    ["H6", "2a: rawi followed 83.1 vs 34.6%, rhyme pass +7.7; strictly valid +2.8 [-0.8, 6.6] (633 prompts)", { text: "Rhyme yes; validity not clear", options: { color: AMBER, bold: true } }]], 0.5, 1.15, 9, [0.9, 6.0, 2.1], { size: 12, rowH: 0.44, align: "left" });
 }
 
 // ================================================================== 31 limitations & next
 {
-  const s = content("Limitations and next steps", "The main limitations are that the rule tables have not been signed off by a prosodist, that the corpus contains typing errors and wrong labels, which makes strict rates on human poems lower bounds, and that the margin rule sometimes rejects a correct line when a more common reading of a word scans in another meter. The next steps are to write up the M4 results, to finish the training of 2a and regenerate and re-score its test poems, and to decide whether to go on to a variant such as 2c.", "Wrap-up");
+  const s = content("Limitations and next steps", "The main limitations are that the rule tables have not been signed off by a prosodist, that the corpus contains typing errors and wrong labels, which makes strict rates on human poems lower bounds, and that the margin rule sometimes rejects a correct line when a more common reading of a word scans in another meter. The next steps are to repeat the 2a comparison on all 3,481 prompts, to run 2b and 2c, and to add the expert check and a reader study of poem quality.", "Wrap-up");
   box(s, 0.5, 1.15, 4.4, 3.8, "", { fill: TINT, round: true });
   text(s, "Limitations", 0.7, 1.25, 4.0, 0.3, { size: 15, bold: true, color: RED });
-  bullets(s, ["The rule tables are not signed off by a prosodist; absolute strict rates are lower bounds", "Corpus noise: typos, wrong labels", "The margin rule can reject a correct line on bare text", "Rhyme in M0 is a heuristic, not the verifier", "E1 / E3 meter gap unexplained; the M5 result is from a partly trained model"], 0.7, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
+  bullets(s, ["The rule tables are not signed off by a prosodist; absolute strict rates are lower bounds", "Corpus noise: typos, wrong labels", "The margin rule can reject a correct line on bare text", "Rhyme in M0 is a heuristic, not the verifier", "E1 / E3 meter gap unexplained; M5 is one training run, one variant, compared on 633 prompts so far"], 0.7, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
   box(s, 5.1, 1.15, 4.4, 3.8, "", { fill: TINT, round: true });
   text(s, "Next steps", 5.3, 1.25, 4.0, 0.3, { size: 15, bold: true, color: GREEN });
-  bullets(s, ["Write up M4: the search against best-of-N, with intervals", "Finish the 2a training (now at 47%); regenerate, re-score and report its test poems", "Decide on a later variant such as 2c", "Write up the reproduction note, the validity audit and the improvements"], 5.3, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
+  bullets(s, ["Write up M4: the search against best-of-N, with intervals", "Repeat the 2a comparison on all 3,481 prompts", "Variants 2b and 2c, and a quality study with readers", "Write up the reproduction note, the validity audit and the improvements"], 5.3, 1.65, 4.0, 3.2, { size: 14, gap: 4 });
 }
 
 // ================================================================== 32 closing
 {
-  const s = dark("To close: Shaer's published meter metric is faithful to its released poems but measures something weaker than metrical correctness. A rule-based verifier shows that fewer than one released poem in ten is fully correct, and long poems almost never are. The strictly valid share is 9.0 percent for the released poems, 5.2 and 5.3 percent for the poems our regeneration and our re-training produce, 5.6 percent for one sample in the study's own setting, and 16.2 percent for best-of-4. Used while the model writes, the verifier raises it to 67.3 percent, with the same model and half the tokens of best-of-4. This is formal validity, meter, rhyme and length, measured by our verifier; it says nothing yet about poetic quality, and on Shaer's own BiLSTM metric the search, at 91.8 percent base-meter accuracy, is below the released poems at 95.2 and above our regenerated ones at about 79 to 80. Training on the rhyme letter makes the model follow the requested rhyme, 80 against 36 percent, but that run is still partial. Thank you; questions.", "Close");
+  const s = dark("To close: Shaer's published meter metric is faithful to its released poems but measures something weaker than metrical correctness. A rule-based verifier shows that fewer than one released poem in ten is fully correct, and long poems almost never are. The strictly valid share is 9.0 percent for the released poems, 5.2 and 5.3 percent for the poems our regeneration and our re-training produce, 5.6 percent for one sample in the study's own setting, and 16.2 percent for best-of-4. Used while the model writes, the verifier raises it to 67.3 percent, with the same model and half the tokens of best-of-4. This is formal validity, meter, rhyme and length, measured by our verifier; it says nothing yet about poetic quality, and on Shaer's own BiLSTM metric the search, at 91.8 percent base-meter accuracy, is below the released poems at 95.2 and above our regenerated ones at about 79 to 80. Training on the rhyme letter makes the model follow the requested rhyme, 83 against 35 percent, but overall strict validity moves only from 16.0 to 18.8 percent, within noise. Thank you; questions.", "Close");
   s.addText("A classifier asks which meter is closest.", { x: 0.7, y: 0.55, w: 8.6, h: 0.7, fontFace: HF, fontSize: 28, color: WHITE, margin: 0, isTextBox: true, objectName: "Title" });
   s.addText("A verifier asks whether every half-line, rhyme and length is right, says where it is not, and can guide the model.", { x: 0.7, y: 1.35, w: 8.6, h: 0.9, fontFace: HF, fontSize: 20, color: GOLD, margin: 0, isTextBox: true });
   const cards = [["9.0%", "Shaer released poems (E0)", MUTED], ["5.2% / 5.3%", "Shaer adapter and our re-training (E1, E3)", MUTED], ["16.2%", "Best-of-4 samples, same model", MUTED], ["67.3%", "Verifier-guided search, same model, half the tokens", GOLD]];

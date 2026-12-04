@@ -8,9 +8,9 @@
 | `build/build_deck.js` | generator of the deck (pptxgenjs) |
 | `build/build_handout.py`, `build/render_pdf.js` | generator of the handout (HTML, then PDF through Chromium) |
 
-Numbers come from the reports saved on Google Drive (read on 2 December 2026): the baseline `summary.json` files (E0 to E3) and
+Numbers come from the reports saved on Google Drive (read on 2 December 2026; M5 updated with the final 2a run): the baseline `summary.json` files (E0 to E3) and
 `run_summary.json` (E3 training), `m0_report.md`, `m1_report.md`, `m3_report.md`, `m4_report.md` (eval and test) and `m5_report.md`
-(2a partial, step 2000), plus the project paper draft (`prosody-verifier/paper/generated/results.json`) for the margin curve and the
+(2a final, step 2800 (633 shared prompts)), plus the project paper draft (`prosody-verifier/paper/generated/results.json`) for the margin curve and the
 background. Scope of this presentation: the baseline (E0 to E3) and M0, M1, M3, M4 and M5 (variant 2a only). M2, M6 and M5 variant 2b
 are left out; the planned 2c variant is mentioned as not run.
 Data notes: E2 is taken from the 18 November baseline summary (the M0 report has a different E2 file, not used); the M1 report on
