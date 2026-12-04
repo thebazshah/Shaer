@@ -32,6 +32,7 @@ def make_data(n=60):
 
 class FakeClient:
     model = "fake"
+    thinking_level = "MEDIUM"
 
     def __init__(self, fail_on=None):
         self.calls = 0
@@ -408,3 +409,25 @@ def test_truncated_answers_are_retried_with_more_room_and_a_failing_run_stops(tm
     assert any("failed" in l and "MAX_TOKENS" in l for l in logs)        # the first errors are printed
     err = jc.read_jsonl(tmp_path / "errors.jsonl")
     assert err and err[0]["cost_usd"] is not None and len(err[0]["attempts"]) == 3
+
+
+def test_thinking_level_goes_into_the_request():
+    assert jc.thinking_config("medium") == {"thinkingConfig": {"thinkingLevel": "MEDIUM"}}
+    assert jc.thinking_config(None) == {}
+    with pytest.raises(ValueError):
+        jc.thinking_config("middle")
+    cl = jc.GeminiClient("K", extra_generation_config=jc.thinking_config("MEDIUM"))
+    assert cl.thinking_level == "MEDIUM"
+    body = cl.payload("s", "u", {"type": "OBJECT"})
+    assert body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "MEDIUM"}
+    assert body["generationConfig"]["maxOutputTokens"] == 16384
+
+
+def test_thinking_level_is_saved_and_a_change_is_flagged(tmp_path):
+    meta, poems = make_data(10)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 2, seed=2026, model="m", log=lambda *a: None, extra={"thinking_level": "MEDIUM"})
+    assert json.loads((tmp_path / "config.json").read_text(encoding="utf-8"))["thinking_level"] == "MEDIUM"
+    logs = []
+    jc.prepare_map(tmp_path, src, 2, seed=2026, model="m", log=logs.append, extra={"thinking_level": "LOW"})
+    assert any("thinking_level" in l and "MEDIUM" in l for l in logs)

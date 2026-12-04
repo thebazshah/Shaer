@@ -47,7 +47,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.3.0"                    # bump on every change of this code (and the notebook's version with it)
+__version__ = "2.4.0"                    # bump on every change of this code (and the notebook's version with it)
 __updated__ = "2026-12-05 UTC"
 
 SYSTEMS = ("human", "shaer_released", "verifier_search")     # the three poem sources, in this fixed reference order
@@ -379,6 +379,20 @@ def extract_cost(resp: dict, usage: Usage, price_in: float | None, price_out: fl
     return (billed_in * price_in + usage.output_tokens * price_out) / 1e6, "tokens x configured price"
 
 
+THINKING_LEVELS = ("LOW", "MEDIUM", "HIGH", "XHIGH")     # the model's own options; HIGH is its default
+
+
+def thinking_config(level: str | None) -> dict:
+    """generationConfig fragment for a thinking level: the REST form of the SDK's
+    types.ThinkingConfig(thinking_level="MEDIUM"). None leaves the model's default (HIGH)."""
+    if level is None:
+        return {}
+    lv = str(level).strip().upper()
+    if lv not in THINKING_LEVELS:
+        raise ValueError(f"thinking level {level!r} is not one of {THINKING_LEVELS}")
+    return {"thinkingConfig": {"thinkingLevel": lv}}
+
+
 class GeminiClient:
     """Google's Gemini REST API (generateContent), with a JSON response schema. Each call returns the answer text, the
     token counts and the cost. Retries 429 / 5xx / network errors with backoff (honouring Retry-After); a 400/401/403/404
@@ -399,6 +413,10 @@ class GeminiClient:
         self.timeout, self.max_retries, self.min_interval = timeout, max_retries, min_interval
         self._session = session
         self._lock, self._last = threading.Lock(), 0.0
+
+    @property
+    def thinking_level(self) -> str | None:
+        return (self.extra.get("thinkingConfig") or {}).get("thinkingLevel")
 
     def _post(self, payload: dict):
         import requests
@@ -893,7 +911,7 @@ def load_sources(shaer_file: pathlib.Path, search_file: pathlib.Path, extra_meta
                        "eligible": len(eligible), "missing_request_facts": missing}}
 
 
-def prepare_map(judge_dir: pathlib.Path, src: dict, n: int, *, seed: int, model: str, log=print) -> list[dict]:
+def prepare_map(judge_dir: pathlib.Path, src: dict, n: int, *, seed: int, model: str, log=print, extra: dict | None = None) -> list[dict]:
     """Make map.jsonl hold the first n prompts of the sample order (adding rows, never changing existing ones) and return them.
     The stored seed and systems must match: another seed would give another sample and another poem order."""
     judge_dir = pathlib.Path(judge_dir)
@@ -901,6 +919,10 @@ def prepare_map(judge_dir: pathlib.Path, src: dict, n: int, *, seed: int, model:
     cfg_path = judge_dir / "config.json"
     if cfg_path.exists():
         old = json.loads(cfg_path.read_text(encoding="utf-8"))
+        for k, v in (extra or {}).items():                  # a setting that changes the judge: allowed, but said out loud
+            if k in old and old[k] != v:
+                log(f"⚠ {k} was {old[k]!r} when judging started and is {v!r} now: poems judged before and after are not judged "
+                    "under the same setting. Use the same value for the whole study.")
         if old.get("seed") != seed or tuple(old.get("systems", SYSTEMS)) != SYSTEMS:
             raise ValueError(f"judge_one_poem/config.json says seed={old.get('seed')} systems={old.get('systems')}, but this run uses seed={seed}: "
                              "a different seed is a different sample and poem order, so its calls could not be mixed with the "
@@ -924,5 +946,5 @@ def prepare_map(judge_dir: pathlib.Path, src: dict, n: int, *, seed: int, model:
     else:
         log(f"map: {len(existing):,} prompts already prepared (asked for {want:,})")
     cfg_path.write_text(json.dumps({"seed": seed, "systems": list(SYSTEMS), "model": model, "version": __version__,
-                                    "eligible_prompts": len(order)}, indent=1), encoding="utf-8")
+                                    "eligible_prompts": len(order), **(extra or {})}, indent=1), encoding="utf-8")
     return sorted(read_jsonl(judge_dir / "map.jsonl"), key=lambda r: r["rank"])[:want]

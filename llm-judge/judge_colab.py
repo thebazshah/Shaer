@@ -33,7 +33,7 @@ import pv_colab as pv    # noqa: E402
 
 __version__ = jc.__version__             # the notebook's version line must equal this
 __updated__ = jc.__updated__
-NOTEBOOK_REQUIRED = "2.3.0"
+NOTEBOOK_REQUIRED = "2.4.0"
 PROMPT_FILE = REPO / "evaluation" / "judge_prompts_v2_strict.yaml"
 DEFAULT_SEARCH = "i2_k1_r8"              # the pre-registered search setting: 1 candidate per round, up to 8 rounds
 SECRET = "GEMINI_API_KEY"
@@ -132,8 +132,12 @@ def check_data(pvc, search_condition: str = DEFAULT_SEARCH, n: int = 400) -> dic
 
 
 def make_client(api_key: str, model: str = jc.DEFAULT_MODEL, price_in: float | None = None, price_out: float | None = None,
-                generation_extra: dict | None = None, requests_per_minute: float = 0.0, max_output_tokens: int = 16384) -> "jc.GeminiClient":
-    return jc.GeminiClient(api_key, model, price_in=price_in, price_out=price_out, extra_generation_config=generation_extra,
+                generation_extra: dict | None = None, requests_per_minute: float = 0.0, max_output_tokens: int = 16384,
+                thinking_level: str | None = "MEDIUM") -> "jc.GeminiClient":
+    """thinking_level: "LOW", "MEDIUM", "HIGH" (the model's default), "XHIGH", or None for the model's default. It becomes
+    generationConfig.thinkingConfig.thinkingLevel (the REST form of the SDK's ThinkingConfig(thinking_level=...))."""
+    extra = {**jc.thinking_config(thinking_level), **(generation_extra or {})}
+    return jc.GeminiClient(api_key, model, price_in=price_in, price_out=price_out, extra_generation_config=extra,
                            max_output_tokens=max_output_tokens, min_interval=(60.0 / requests_per_minute) if requests_per_minute else 0.0)
 
 
@@ -141,13 +145,14 @@ def test_call(client) -> None:
     """One tiny call to see that the key and the model name work, and what the API reports (tokens, cost). No file is written."""
     schema = {"type": "OBJECT", "properties": {"A": {"type": "INTEGER"}}, "required": ["A"]}
     out = client.call("Return valid JSON only.", 'Return {"A": 3}.', schema)
+    print(f"model {client.model} | thinking level {client.thinking_level or 'model default (HIGH)'}")
     print("answer:", out["text"].strip()[:200])
     print("tokens:", out["usage"])
     print("cost:", out["cost_usd"], f"({out['cost_source']})", "| finish:", out["finish"], "| latency:", out["latency_sec"], "s")
     if out["usage"].get("thinking_tokens"):
         print(f"→ the model thought for {out['usage']['thinking_tokens']} tokens on this tiny question. Thinking counts against the output "
-              "limit; the real calls need much more. Keep MAX_OUTPUT_TOKENS large (16384 or more), or lower the thinking with "
-              "GENERATION_EXTRA (see section 1).")
+              "limit; the real calls need much more. Keep MAX_OUTPUT_TOKENS large (16384 or more), or lower THINKING_LEVEL "
+              "(section 1).")
     if out.get("finish") == "MAX_TOKENS":
         print("⚠ the answer was cut off by the output limit: raise MAX_OUTPUT_TOKENS in section 1.")
     if out["cost_usd"] is None:
@@ -180,7 +185,7 @@ def run(pvc, client, n: int = 400, search_condition: str = DEFAULT_SEARCH, seed:
     criteria, system = jc.load_criteria(PROMPT_FILE)
     d = judge_dir(pvc)
     data = load_data(pvc, search_condition)
-    jc.prepare_map(d, data, n, seed=seed, model=client.model)
+    jc.prepare_map(d, data, n, seed=seed, model=client.model, extra={"thinking_level": client.thinking_level or "model default (HIGH)"})
     stop = threading.Event()
     try:
         stats = jc.run_judge(d, client, criteria, system, n, workers=workers, max_cost_usd=max_cost_usd, stop_event=stop, seed=seed)
