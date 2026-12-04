@@ -22,10 +22,9 @@ and say nothing, and a search that rejects many lines could in principle push th
 \paragraph{4. The reproduction gap is unexplained.} We do not know why new poems from the released adapter score 15 points lower
 on Shaer's meter metric than the released poems. Our three candidate causes (precision, engine, checkpoint) are untested, and the re-trained model may share the cause.
 Every system was sampled once per prompt, with one seed, and we have no seed-to-seed variance for training. The one noise estimate we have
-(18.8\% against 20.4\% strictly valid for the same weights sampled twice) suggests differences of one or two points should not be over-read.
+(18.8\% against 20.4\% strictly valid for the same weights sampled twice, measured on 633 short poems) suggests differences of one or two points should not be over-read.
 
-\paragraph{5. The rhyme-letter result is preliminary.} Only one variant (the rhyme letter in the prompt) was run, with one training run, and the comparison reported here covers 633 short
-(1--3 bayt) poems, not all 3,481 test prompts; the full comparison is pending. At test time the prompt asks for the rhyme of the
+\paragraph{5. The rhyme-letter result rests on one run.} Only one variant (the rhyme letter in the prompt) was run, with one training run, and one sample per prompt. The strict-validity gain (+1.2 points) is about the size of the noise we measured for one sample, so only the rhyme-letter effect is firm. At test time the prompt asks for the rhyme of the
 \emph{human} poem, which an actual user would have to supply. The check that the rhyme-letter model keeps diversity and copying unchanged uses proxies only (point 3). Clean-data training and self-training were not run.
 
 \paragraph{6. Search costs and a ceiling.} The search is slower than best-of-4 by about 30\% in GPU time in our implementation,

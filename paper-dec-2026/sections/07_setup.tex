@@ -38,8 +38,7 @@ Bootstrap & 1,000 resamples of prompts, 95\% percentile intervals \\
 \paragraph{Which prompts are used where.} The reproduction (four baseline runs), the headroom audit and strict re-scoring use all
 3,481 test prompts. The hemistich-search development sweep uses 400 evaluation prompts; the hemistich-search test run uses all 3,481 test prompts for
 the single sample, best-of-2 and best-of-4 (drawn from one pool of four samples per prompt, so that they are nested)
-and for the search. The rhyme-letter comparison uses the test prompts that every compared run has generated; this number is stated
-with the table (Section~\ref{sec:res-rhyme}).
+and for the search. The rhyme-letter comparison also uses all 3,481 test prompts, with one sample per prompt for each system.
 
 \paragraph{Cost.} A single sample takes about 2.3 GPU seconds per prompt (hemistich-search report). The final rhyme-letter run generated all 3,481 poems
 in 7,897 seconds (547,000 tokens). Search and best-of-$N$ costs are compared in Section~\ref{sec:res-search}.

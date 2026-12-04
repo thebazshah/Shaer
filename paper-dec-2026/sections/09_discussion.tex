@@ -14,7 +14,7 @@
 RQ1 & Can the verifier be trusted? & It accepts 88\% of human hemistichs, rejects 72\% of damaged copies, flags every planted rhyme break, and says no to both controls. \\
 RQ2 & How valid are the poems, and how much does the classifier overstate it? & Strictly valid: 9.0\% (released poems), 5.2\% (released adapter), 5.3\% (re-trained), against 54.9\% for human poems. The classifier accepts 95\% of released-poem bayts; the verifier 54\%. \\
 RQ3 & Does search beat best-of-$N$? & Yes: 67.3\% against 16.2\% (best-of-4) with half the generated tokens; about 30\% more GPU time. \\
-RQ4 & Does a rhyme letter in the prompt help? & It is followed (83\% against 35\%) and the rhyme check rises by eight points; strict validity changes by $+$2.8 points, within noise. \\
+RQ4 & Does a rhyme letter in the prompt help? & It is followed (82\% against 36\%) and the rhyme check rises by six points; strict validity rises by only $+$1.2 points (5.3\% to 6.5\%), about the size of sampling noise. \\
 \bottomrule
 \end{tabularx}
 \end{table*}
@@ -36,7 +36,7 @@ It also explains why the 34\% of poems with a forced hemistich are the ceiling: 
 
 \subsection{Rhyme is information, meter is skill}
 The two ways of using the verifier teach different things. The rhyme letter in the prompt gives the model \emph{information it
-did not have}: which letter to end on. Once told, the model uses it, and it learns this early (by step 2,000). Meter is
+did not have}: which letter to end on. Once told, the model uses it. Meter is
 different. The model already knows the target meter from the prompt and still gets 90\% of its poems wrong, so telling it
 more does not help: it lacks the \emph{skill} of keeping the rhythm for many lines. The search does not teach that skill either. It
 works around its absence by rejecting bad lines. This suggests combining the two: the rhyme line to settle what the poem
@@ -51,5 +51,5 @@ generated tokens \emph{and} time, as the search shows that the two can differ by
 \subsection{What the results do not say}
 They do not say that the search poems are better \emph{poetry}. Strict validity is a necessary condition for a classical poem, not a
 sufficient one, and the search was not tested for meaning, beauty or fluency beyond diversity and copying proxies. They do not say that the
-rhyme-letter prompt is weak in general; it was one run, compared on a subset of short poems for now. And they do not say that our
+rhyme-letter prompt is weak in general; it was one training run and one sample per prompt. And they do not say that our
 verifier is the final word on Arabic prosody; Section~\ref{sec:limits} explains why.

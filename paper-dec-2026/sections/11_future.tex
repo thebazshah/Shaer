@@ -9,7 +9,7 @@ would give real precision and recall and turn the 12\% rejection of human lines 
 poetry on a seeded sample of prompts, rating overall quality, meaning, fluency and meter by ear. This is the missing half of RQ3 and RQ4: does the
 search or the rhyme line change how good the poems are?
 
-\paragraph{Finish and extend the rhyme-letter training.} Repeat the rhyme-letter comparison on all 3,481 prompts and compute its confidence intervals. Then run
+\paragraph{Finish and extend the rhyme-letter training.} Repeat the training with several seeds to separate the small validity gain from noise. Then run
 clean-data training (train only on poems that pass the verifier, about 70\% of the corpus) and self-training (rounds in which the search writes new
 training poems, which are kept only if they are strictly valid, use the requested rhyme and do not copy). The decision rule is already
 met by the rhyme-letter model. The search is a natural \emph{teacher}: if its good poems are distilled into the model, validity might rise without its time cost.
