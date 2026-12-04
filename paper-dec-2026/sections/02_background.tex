@@ -1,8 +1,7 @@
-\section{Background: Arabic Prosody in Ten Minutes}
+\section{Background: Arabic Prosody}
 \label{sec:background}
 
-This section gives the minimum needed to read the rest of the paper. Prosody (\emph{\textquotesingle ilm
-al-\textquotesingle ar\=u\d{d}}) is the science of verse rhythm. Its rules were written down by al-Khal\={\i}l and are
+Prosody (\emph{\textquotesingle ilm al-\textquotesingle ar\=u\d{d}}) is the science of verse rhythm. Its rules were written down by al-Khal\={\i}l and are
 still taught today~\cite{frolov2000classical}.
 
 \subsection{From letters to a rhythm}
@@ -35,7 +34,7 @@ of 13 base meters and these forms.
 
 \begin{table}[t]
 \centering
-\caption{Scansion of one human bayt in al-\d{T}aw\={\i}l (test prompt 22), as produced by our verifier. Both hemistichs
+\caption{Scansion of one human bayt in al-\d{T}aw\={\i}l, as produced by our verifier. Both hemistichs
 match the meter once the permitted change \emph{qab\d{d}} is applied to some feet.}
 \label{tab:scan-example}
 \small
@@ -71,7 +70,7 @@ We say a poem is \textbf{strictly valid} when all of the following hold:
 We also report \textbf{valid ignoring length} (items 1--3 only), and the share of \textbf{bayts on meter}. When we mean
 the neural classifier's verdict we say so explicitly.
 
-\subsection{How Shaer is evaluated, and why that can mislead}
+\subsection{How the evaluation on the basis of BiLSTM model can be misleading}
 Shaer's own metrics are four numbers: \emph{base-meter accuracy} (is the first bayt classified as the requested base
 meter?), \emph{meter conformity} (the BiLSTM's average probability of the requested meter), \emph{exact count accuracy}
 and \emph{count adherence} (how close the number of hemistichs is to the request)~\cite{abbas2026shaer}. The BiLSTM

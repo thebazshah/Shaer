@@ -1,7 +1,7 @@
 \section{Introduction}
 \label{sec:intro}
 
-\subsection{The problem in plain words}
+\subsection{The problem}
 Classical Arabic poetry is written in lines called \emph{bayts}. Each bayt has two halves, the \emph{hemistichs}, and
 every hemistich must follow a rhythm pattern called a \emph{meter} (\emph{ba\d{h}r}). There are sixteen classical
 meters, codified in the eighth century by al-Khal\={\i}l ibn A\d{h}mad~\cite{frolov2000classical}. All bayts of a poem
@@ -22,36 +22,24 @@ metric may therefore hide many broken lines. The classifier also says nothing ab
 
 \begin{plain}
 A \textbf{classifier} answers ``which meter is closest?'' A \textbf{verifier} answers ``does this line follow the
-rules of this meter, yes or no, and if not, where does it break?'' Shaer's score uses a classifier. Our work adds a
-verifier, and uses it to measure poems, to steer generation, and to choose training data.
+rules of this meter, yes or no, and if not, where does it break?''
 \end{plain}
 
 \subsection{Research questions}
-We study five questions, in the order in which each depends on the one before.
+We study four questions, in the order in which each depends on the one before.
 \begin{description}[style=nextline,leftmargin=1.2em]
-\item[\RQ{1} Reproduction.] Can the published results of Shaer be reproduced from its released code, data and adapter,
-and where do our numbers differ?
-\item[\RQ{2} Trust in the verifier.] Can a rule-based verifier of Arabic prosody be trusted? Does it accept human
+\item[\RQ{1} Trust in the verifier.] Can a rule-based verifier of Arabic prosody be trusted? Does it accept human
 poems and reject systematically broken ones?
-\item[\RQ{3} Measurement.] How often are the generated poems \emph{strictly valid}, meaning correct in meter, rhyme and
+\item[\RQ{2} Measurement.] How often are the generated poems \emph{strictly valid}, meaning correct in meter, rhyme and
 length at once, and how much does the classifier-based metric overstate this?
-\item[\RQ{4} Decoding.] If the verifier is used \emph{while the poem is being written}, does it produce more valid poems
+\item[\RQ{3} Decoding.] If the verifier is used \emph{while the poem is being written}, does it produce more valid poems
 than simply sampling several complete poems and keeping the best one, when both use the same amount of generation?
-\item[\RQ{5} Training.] If the model is \emph{told the rhyme letter} in its prompt during training (variant 2a), does it
+\item[\RQ{4} Training.] If the model is \emph{told the rhyme letter} in its prompt during training, does it
 follow the rhyme, and does the poem become more valid overall?
 \end{description}
 
-\subsection{What we did, in one paragraph}
-We ran the Shaer pipeline again (RQ1), built and validated the verifier (RQ2), and re-scored the released and
-re-generated poems and the human poems with it (RQ3). We then tested two ways of using the verifier to improve the
-model without changing its size: a \emph{hemistich search} at generation time (RQ4), and a \emph{rhyme letter in the
-prompt} at training time (RQ5). Every system is compared with the others on the same prompts, with 95\% confidence
-intervals, and every poem and every verdict is stored so that the results can be inspected.
-
 \subsection{Contributions}
 \begin{enumerate}
-\item An \textbf{independent reproduction} of Shaer (released poems, released adapter, untuned base model, our own
-re-training), with the differences from the paper stated (Section~\ref{sec:res-repro}).
 \item An \textbf{open, rule-based verifier of classical Arabic prosody} that checks meter, form, rhyme and length and
 explains each rejection (Section~\ref{sec:m1}).
 \item A \textbf{strict re-scoring} showing that strict validity is far below what the classifier suggests, and that it
@@ -64,8 +52,3 @@ honest account of what it does and does not fix (Section~\ref{sec:res-rhyme}).
 gaps this work fills (Section~\ref{sec:lit}).
 \end{enumerate}
 
-\subsection{How to read this paper}
-Readers who know prosody can skip Section~\ref{sec:background}. Readers who only want the findings can read
-Sections~\ref{sec:results} and~\ref{sec:discussion}; the boxes headed \emph{In plain words} and \emph{Answer} give the
-short version of each part. Section~\ref{sec:limits} lists what the study cannot show, and Section~\ref{sec:future}
-lists what we would do next.
