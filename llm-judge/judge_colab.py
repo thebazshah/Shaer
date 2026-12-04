@@ -13,7 +13,7 @@ the other notebooks use (prosody-verifier/pv_colab.py: _phase):
 
 Reads (never written): MyDrive/shaer-prosody/m4/test/selected/<condition>.jsonl (the search poems, with the human poem and the
 request facts), MyDrive/shaer-repro-yehia/runs/e0/generations.jsonl (the released Shaer poems; else
-shaer-prosody/m0/sources/e0). Writes: MyDrive/shaer-prosody/judge_one_poem/ (map, results, errors, config, report, scores.csv).
+shaer-prosody/m0/sources/e0). Writes: MyDrive/shaer-prosody/judge_one_poem/ (map, results, transcripts, errors, config, report, scores.csv).
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ import pv_colab as pv    # noqa: E402
 
 __version__ = jc.__version__             # the notebook's version line must equal this
 __updated__ = jc.__updated__
-NOTEBOOK_REQUIRED = "2.1.0"
+NOTEBOOK_REQUIRED = "2.2.0"
 PROMPT_FILE = REPO / "evaluation" / "judge_prompts_v2_strict.yaml"
 DEFAULT_SEARCH = "i2_k1_r8"              # the pre-registered search setting: 1 candidate per round, up to 8 rounds
 SECRET = "GEMINI_API_KEY"
@@ -159,9 +159,10 @@ def preview(pvc, search_condition: str = DEFAULT_SEARCH, prompts: int = 1) -> No
     print("=== system prompt ===\n" + system + "\n")
     for row in rows:
         first = row["order"][0]
+        shown = jc.criteria_order(criteria, row["poems"][first]["poem_id"], jc.DEFAULT_SEED)
         print(f"(prompt {row['prompt_id']}: its three poems are sent as three separate calls, first the {first} poem; "
-              "the judge is not told the source)\n")
-        print("=== user message of one call ===\n" + jc.build_user_prompt(criteria, row, first) + "\n")
+              "the judge is not told the source; the 13 criteria are shuffled per poem)\n")
+        print("=== user message of one call ===\n" + jc.build_user_prompt(shown, row, first) + "\n")
 
 
 @pv._phase(JUDGE_FOLDER)
@@ -176,7 +177,7 @@ def run(pvc, client, n: int = 400, search_condition: str = DEFAULT_SEARCH, seed:
     jc.prepare_map(d, data, n, seed=seed, model=client.model)
     stop = threading.Event()
     try:
-        stats = jc.run_judge(d, client, criteria, system, n, workers=workers, max_cost_usd=max_cost_usd, stop_event=stop)
+        stats = jc.run_judge(d, client, criteria, system, n, workers=workers, max_cost_usd=max_cost_usd, stop_event=stop, seed=seed)
     except KeyboardInterrupt:
         stop.set()
         raise

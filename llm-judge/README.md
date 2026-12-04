@@ -17,6 +17,7 @@ Add the Colab secret `GEMINI_API_KEY` (key icon in the left bar), open the noteb
 | Hidden ids | `judge_one_poem/map.jsonl` stores for every prompt the poem ids (`<prompt id>:<system>`) and the normalised text; the judge never sees a system name or an id |
 | Same treatment | all vowel marks, tatweel, punctuation, digits, Latin letters and markers removed; Persian/Urdu letter shapes mapped to Arabic; one numbered bayt per line, the same separator |
 | Sample | the first `N` prompts of a seeded order, stratified by meter and length bucket (prompts where all three poems exist). `N = 400` is the first 400 of `N = 3481` |
+| Criterion order | the 13 criteria are shown in a **random order, different for every poem** (seeded by the seed and the poem id, so a retry uses the same order); the order is stored with the result and the report checks the score by position |
 | Scale | 1-5 with the Shaer paper's strict anchors and system prompt (`evaluation/judge_prompts_v2_strict.yaml`, text unchanged) |
 | Decoding | temperature 0, JSON answer with a response schema; no explanation |
 
@@ -57,11 +58,17 @@ The output folder is `judge_one_poem`, **not** `judge`: an earlier run of the 13
 
 Reads (never written): `MyDrive/shaer-prosody/m4/test/selected/<condition>.jsonl` (search poems, with the human poem and the request
 facts), `MyDrive/shaer-repro-yehia/runs/e0/generations.jsonl` (released Shaer poems; else `shaer-prosody/m0/sources/e0`).
-Writes: `MyDrive/shaer-prosody/judge_one_poem/` → `map.jsonl`, `results.jsonl`, `errors.jsonl`, `config.json`, `judge_report.md`, `scores.csv`.
+Writes: `MyDrive/shaer-prosody/judge_one_poem/` → `map.jsonl`, `results.jsonl`, `transcripts.jsonl`, `errors.jsonl`, `config.json`, `judge_report.md`, `scores.csv`.
+
+### What is stored per call
+
+* `results.jsonl`: poem id, system, the 13 scores, the criterion order used, tokens (in, out, thinking), cost, latency, model, time.
+* `transcripts.jsonl`: the **exact system prompt and user prompt sent** and the **raw answer text of every attempt** (with finish reason and tokens), one row per call. It is written before the result row.
+* `errors.jsonl`: a failed call with the raw answers of its attempts.
 
 ## Known limits (state them in the paper)
 
-* Thirteen criteria in one answer can leak into each other (a halo effect); the prompt asks for independent scores, and the prosody criteria can be checked against the verifier.
+* Thirteen criteria in one answer can leak into each other (a halo effect). The prompt asks for independent scores and the criterion order is random per poem, which spreads any order effect evenly over the criteria instead of removing it; the prosody criteria can be checked against the verifier.
 * Poems are judged alone, so there is no ranking; win rates come from comparing the overall-quality scores (ties count half), which gives many ties on a 1-5 scale.
 * An LLM is weak at scanning Arabic prosody: the meter and rhyme scores need a check against the verifier (join `scores.csv` on the poem ids).
 * Gemini may recognise famous human poems from its training data.

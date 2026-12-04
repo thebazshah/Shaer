@@ -289,7 +289,7 @@ def test_report_and_csv(tmp_path, crit):
     jc.run_judge(tmp_path, FakeClient(), criteria, system, 12, workers=3, log=lambda *a: None)
     text = jc.report(tmp_path, criteria, reps=100)
     assert "12 prompts with all three poems judged" in text and "Win rates" in text
-    assert "Position bias" not in text and "per prompt (its 3 poems" in text
+    assert "Position bias" not in text and "per prompt (its 3 poems" in text and "position of a criterion" in text
     assert "| Overall quality | 3.00 [3.00, 3.00]" in text
     assert (tmp_path / "scores.csv").exists() and (tmp_path / "judge_report.md").exists()
     rows = (tmp_path / "scores.csv").read_text(encoding="utf-8-sig").splitlines()
@@ -330,3 +330,47 @@ def test_stop_button_keeps_calls_already_sent(tmp_path, crit, monkeypatch):
     assert n_saved >= 1                                            # in-flight calls were written, not lost
     st = jc.run_judge(tmp_path, FakeClient(), criteria, system, 3, workers=2, log=lambda *a: None)
     assert n_saved + st.made == 3 * 3
+
+
+def test_criterion_order_is_shuffled_stable_and_stored(tmp_path, crit):
+    criteria, system = crit
+    keys = [c.key for c in criteria]
+    o1 = [c.key for c in jc.criteria_order(criteria, "p1:human", 2026)]
+    assert sorted(o1) == sorted(keys) and o1 != keys
+    assert o1 == [c.key for c in jc.criteria_order(criteria, "p1:human", 2026)]          # stable
+    orders = {tuple(c.key for c in jc.criteria_order(criteria, f"p{i}:human", 2026)) for i in range(30)}
+    assert len(orders) > 20                                                              # differs between poems
+    first = {c.key: 0 for c in criteria}
+    for i in range(1300):
+        first[jc.criteria_order(criteria, f"q{i}:x", 2026)[0].key] += 1
+    assert min(first.values()) > 50                                                      # no criterion favoured as the first one
+    meta, poems = make_data(10)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 3, seed=2026, model="m", log=lambda *a: None)
+    jc.run_judge(tmp_path, FakeClient(), criteria, system, 3, workers=2, log=lambda *a: None)
+    res = {r["poem_id"]: r for r in jc.read_jsonl(tmp_path / "results.jsonl")}
+    tr = {t["poem_id"]: t for t in jc.read_jsonl(tmp_path / "transcripts.jsonl")}
+    assert set(res) == set(tr) and len(res) == 9
+    for pid, r in res.items():
+        assert r["criteria_order"] == [c.key for c in jc.criteria_order(criteria, pid, 2026)]
+        t = tr[pid]
+        assert "_transcript" not in r
+        assert t["system_prompt"] == system and json.loads(t["attempts"][0]["text"]) == {k: 3 for k in keys}
+        heads = [f"(JSON key: {k})" for k in r["criteria_order"]]                         # the prompt shows exactly the stored order
+        pos = [t["user_prompt"].index(h) for h in heads]
+        assert pos == sorted(pos)
+
+
+def test_failed_call_keeps_raw_answers_in_errors(tmp_path, crit):
+    criteria, system = crit
+    meta, poems = make_data(5)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 1, seed=2026, model="m", log=lambda *a: None)
+
+    class Junk(FakeClient):
+        def answer(self, user, schema):
+            return "oops"
+    st = jc.run_judge(tmp_path, Junk(), criteria, system, 1, workers=2, log=lambda *a: None)
+    assert st.errors == 3
+    err = jc.read_jsonl(tmp_path / "errors.jsonl")
+    assert len(err) == 3 and all([a["text"] for a in e["attempts"]] == ["oops"] * 3 for e in err)
