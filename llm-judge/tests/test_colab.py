@@ -55,9 +55,9 @@ def test_sources_are_found_and_condition_must_be_unambiguous(pvc):
 def test_run_uploads_stops_and_resumes_in_a_new_session(pvc, tmp_path):
     client = FakeClient()
     st = jcol.run(pvc, client, n=4, search_condition="i2_k1_r8", workers=3)
-    assert st.made == 4 * 13
+    assert st.made == 4 * 3
     drive = pvc.drive_root / "judge"
-    assert len(jc.read_jsonl(drive / "results.jsonl")) == 52 and len(jc.read_jsonl(drive / "map.jsonl")) == 4
+    assert len(jc.read_jsonl(drive / "results.jsonl")) == 12 and len(jc.read_jsonl(drive / "map.jsonl")) == 4
     shutil.rmtree(pvc.root.parent, ignore_errors=True)       # a new Colab VM: empty disk, Drive keeps the files
     pv._ON_DRIVE.clear()
     c2 = FakeClient()
@@ -65,8 +65,8 @@ def test_run_uploads_stops_and_resumes_in_a_new_session(pvc, tmp_path):
     assert c2.calls == 0                                     # nothing is judged twice, also after a new session
     c3 = FakeClient()
     st = jcol.run(pvc, c3, n=7, search_condition="i2_k1_r8", workers=3)      # N grows: only the 3 new prompts
-    assert st.made == 3 * 13 and c3.calls == 39
-    assert len(jc.read_jsonl(drive / "results.jsonl")) == 7 * 13
+    assert st.made == 3 * 3 and c3.calls == 9
+    assert len(jc.read_jsonl(drive / "results.jsonl")) == 7 * 3
 
 
 def test_stop_uploads_everything_then_resumes(pvc, monkeypatch):
@@ -87,7 +87,7 @@ def test_stop_uploads_everything_then_resumes(pvc, monkeypatch):
     saved = len(jc.read_jsonl(drive / "results.jsonl"))
     assert saved >= 3                                          # what was written is on Drive after the stop
     st = jcol.run(pvc, FakeClient(), n=3, search_condition="i2_k1_r8", workers=2)
-    assert saved + st.made == 3 * 13
+    assert saved + st.made == 3 * 3
 
 
 def test_report_is_written_to_drive(pvc):

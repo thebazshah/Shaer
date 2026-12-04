@@ -1,6 +1,6 @@
 """Notebook helpers for the LLM-as-a-judge study (called from llm_as_a_judge.ipynb; plain Python, no shell).
 
-The study judges the quality of three poem sources on the same prompts with Google's Gemini API:
+The study judges the quality of three poem sources on the same prompts with Google's Gemini API, one poem and all 13 criteria per call:
   human poems (the ceiling), the poems the Shaer authors released, and our verifier-guided search poems.
 The judging logic is in judge_core.py (unit-tested without a network); this file adds Google Drive and the stop / resume strategy
 the other notebooks use (prosody-verifier/pv_colab.py: _phase):
@@ -33,7 +33,7 @@ import pv_colab as pv    # noqa: E402
 
 __version__ = jc.__version__             # the notebook's version line must equal this
 __updated__ = jc.__updated__
-NOTEBOOK_REQUIRED = "1.0.0"
+NOTEBOOK_REQUIRED = "2.0.0"
 PROMPT_FILE = REPO / "evaluation" / "judge_prompts_v2_strict.yaml"
 DEFAULT_SEARCH = "i2_k1_r8"              # the pre-registered search setting: 1 candidate per round, up to 8 rounds
 SECRET = "GEMINI_API_KEY"
@@ -149,23 +149,25 @@ def test_call(client) -> None:
 
 
 def preview(pvc, search_condition: str = DEFAULT_SEARCH, prompts: int = 1) -> None:
-    """Print what the judge would be sent for the first sampled prompt(s): the system prompt and two criteria. No call is made."""
+    """Print what the judge would be sent for the first sampled prompt(s): the system prompt and the user message of one
+    poem (all 13 criteria). No call is made."""
     data = load_data(pvc, search_condition)
     criteria, system = jc.load_criteria(PROMPT_FILE)
     order = jc.sample_order(data["meta"], jc.DEFAULT_SEED)
     rows = jc.build_map_rows(order, 0, prompts, data["meta"], data["poems"], jc.DEFAULT_SEED)
     print("=== system prompt ===\n" + system + "\n")
     for row in rows:
-        print(f"(prompt {row['prompt_id']}: order A/B/C = {row['order']}; the judge is not told this)\n")
-        for c in (criteria[0], criteria[5], criteria[-1]):
-            print(f"=== user prompt: {c.label} ===\n" + jc.build_user_prompt(c, row) + "\n")
+        first = row["order"][0]
+        print(f"(prompt {row['prompt_id']}: its three poems are sent as three separate calls, first the {first} poem; "
+              "the judge is not told the source)\n")
+        print("=== user message of one call ===\n" + jc.build_user_prompt(criteria, row, first) + "\n")
 
 
 @pv._phase("judge")
 def run(pvc, client, n: int = 400, search_condition: str = DEFAULT_SEARCH, seed: int = jc.DEFAULT_SEED, workers: int = 8,
         max_cost_usd: float = 0.0) -> "jc.RunStats":
-    """Judge the first n sampled prompts on the 13 criteria (3 poems per call). Finished calls are kept: a new run, in this
-    or another session, makes only the calls that are missing, and a larger n only adds prompts. Stop with the cell's stop
+    """Judge the first n sampled prompts: one call per poem (3 per prompt), each scoring the 13 criteria. Finished poems are
+    kept: a new run, in this or another session, judges only the poems that are missing, and a larger n only adds prompts. Stop with the cell's stop
     button; it uploads what was written, then run the cell again."""
     criteria, system = jc.load_criteria(PROMPT_FILE)
     d = judge_dir(pvc)
@@ -186,7 +188,7 @@ def run(pvc, client, n: int = 400, search_condition: str = DEFAULT_SEARCH, seed:
 
 @pv._phase("judge")
 def report(pvc, reps: int = 1000) -> str:
-    """judge_report.md and scores.csv from what is judged so far (only prompts with all 13 criteria)."""
+    """judge_report.md and scores.csv from what is judged so far (only prompts whose three poems are all judged)."""
     criteria, _ = jc.load_criteria(PROMPT_FILE)
     text = jc.report(judge_dir(pvc), criteria, reps=reps)
     try:
@@ -206,7 +208,9 @@ def progress(pvc, n: int = 400) -> None:
     errs = jc.read_jsonl(d / "errors.jsonl")
     keys = jc.done_keys(res)
     want = min(n, len(maprows)) if maprows else n
-    done_n = sum(1 for r in maprows[:want] if all((r["prompt_id"], c.key) in keys for c in criteria))
+    done_n = sum(1 for r in maprows[:want] if all(r["poems"][sy]["poem_id"] in keys for sy in jc.SYSTEMS))
     cost = sum(float(r.get("cost_usd") or 0.0) for r in res)
-    print(f"prepared prompts: {len(maprows):,} | calls done: {len(res):,} | prompts with all {len(criteria)} criteria: {done_n:,} of {want:,} | "
-          f"failed calls logged: {len(errs)} | spent: ${cost:.4f}")
+    tin = sum(r["tokens"]["input_tokens"] for r in res)
+    tout = sum(r["tokens"]["output_tokens"] for r in res)
+    print(f"prepared prompts: {len(maprows):,} | poems judged: {len(res):,} of {3 * want:,} | complete prompts (3 poems): {done_n:,} of {want:,} | "
+          f"failed calls logged: {len(errs)} | tokens in/out {tin:,}/{tout:,} | spent: ${cost:.4f}")

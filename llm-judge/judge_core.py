@@ -5,22 +5,23 @@ network. The Colab wrapper (judge_colab.py) adds the Drive mirror, the stop butt
 
 What one call is
 ----------------
-One call = one prompt (a poetry request) x one criterion. The judge sees the three anonymous poems written for that
-request, labelled A, B and C in a seeded, balanced random order, and scores each of them 1-5 on that one criterion
-(the overall-quality call also ranks them). Nothing in the call says which poem is human or machine-written.
+One call = one poem x all 13 criteria. The judge sees one poem (human, released Shaer, or verifier-search; it is never told
+which) together with its request (description, requested meter and form, requested length), and returns 13 integer scores
+1-5 in one JSON object. Every poem is judged on its own, so scores are absolute and comparable with the base paper's.
+A prompt (a poetry request) therefore costs three calls, one per source.
 
 What is stored
 --------------
-  judge/map.jsonl       one row per sampled prompt: the order of the three poems, their ids, their NORMALISED text
-  judge/results.jsonl   one row per finished call: scores by label and by system, tokens, cost, latency
+  judge/map.jsonl       one row per sampled prompt: the three poems (id, normalised text, hemistich count) by system
+  judge/results.jsonl   one row per finished call (= one poem): its 13 scores, tokens, cost, latency
   judge/errors.jsonl    calls that failed (not counted as done: the next run tries them again)
   judge/config.json     seed, model, systems (a changed seed/systems would change the sample, so it is refused)
 
 Growing N
 ---------
 The sample is a fixed ordering of the eligible prompts (stratified by meter and length bucket, seeded), and `n` takes its
-first n prompts: N=400 is a prefix of N=3481. The order of the three poems also depends only on the prompt's position in
-that ordering. A call is identified by (prompt id, criterion); a finished call is never made again.
+first n prompts: N=400 is a prefix of N=3481. A call is identified by the poem id `<prompt id>:<system>`; a finished poem
+is never judged again. (The seeded order of the three systems inside a prompt only decides the processing order.)
 """
 from __future__ import annotations
 
@@ -39,13 +40,12 @@ import threading
 import time
 import unicodedata
 
-__version__ = "1.0.0"                    # bump on every change of this code (and the notebook's version with it)
+__version__ = "2.0.0"                    # bump on every change of this code (and the notebook's version with it)
 __updated__ = "2026-12-05 UTC"
 
 SYSTEMS = ("human", "shaer_released", "verifier_search")     # the three poem sources, in this fixed reference order
 SYSTEM_LABELS = {"human": "Human poems (ceiling)", "shaer_released": "Shaer released poems",
                  "verifier_search": "Verifier-guided search poems"}
-POSITIONS = ("A", "B", "C")
 DEFAULT_MODEL = "gemini-4-hydrogen"
 DEFAULT_SEED = 2026
 BUCKETS = ((1, 3, "1-3"), (4, 6, "4-6"), (7, 10, "7-10"), (11, 20, "11-20"))
@@ -59,8 +59,6 @@ class Criterion:
     label: str
     group: str                 # "shaer" (the base paper's five), "prosody" (meter, rhyme, length), "added"
     body: str                  # definition + scoring text, in the base paper's strict style
-    needs: tuple = ()          # extra request facts the judge is given: "description", "meter", "length"
-    ranks: bool = False        # the call also returns a best-to-worst ranking of the three poems
 
 
 def _base_body(template: str) -> str:
@@ -131,9 +129,9 @@ NEW_BODIES = {
                     "3 = Some bayts add something, others re-state earlier ones.\n"
                     "4 = Most bayts add something new, with a little redundancy.\n"
                     "5 = Every bayt adds something and the poem moves forward; nothing is redundant."),
-    "overall": ("Metric: Overall Quality\n\nDefinition:\nOverall Quality is your overall judgement of each poem as classical "
-                "Arabic poetry for the request: the quality of its meaning, language, imagery and form taken together. Also "
-                "give the ranking of the three poems from best to worst.\n\nScoring:\n"
+    "overall": ("Metric: Overall Quality\n\nDefinition:\nOverall Quality is your overall judgement of the poem as classical "
+                "Arabic poetry for the request: the quality of its meaning, language, imagery and form taken together. Score "
+                "it as a whole, without averaging the other criteria.\n\nScoring:\n"
                 "1 = A failed poem: broken, empty or off the request.\n"
                 "2 = A weak poem.\n"
                 "3 = An acceptable but ordinary poem.\n"
@@ -150,80 +148,65 @@ def load_criteria(prompt_file: str | os.PathLike) -> tuple[list[Criterion], str]
     system = cfg["shared_system_prompt"]
     cut = system.index("Return valid JSON only")
     system = system[:cut].rstrip() + (
-        "\n\nYou are shown three anonymous poems written for the same request, labelled A, B and C. Their order is random and "
-        "carries no information. Score each poem on its own merits against the scale, one poem at a time; do not curve the "
-        "scores to spread the three poems apart, and give the same score to poems that deserve it. Use only the text of the "
-        "poems. Return valid JSON only.")
+        "\n\nYou are shown ONE poem with its request, and a list of criteria. Score every criterion separately and "
+        "independently: a weakness in one criterion must not lower the score of another, and a strength must not raise it. "
+        "Use only the text of the poem and the request. Return valid JSON only.")
     out: list[Criterion] = []
     for key in ("description_adherence", "meaning", "fluency", "coherence", "poeticness"):
         m = cfg["metrics"][key]
-        out.append(Criterion(key, m["label"], "shaer", _base_body(m["user_template"]),
-                             needs=("description",) if m.get("requires_description") else ()))
+        out.append(Criterion(key, m["label"], "shaer", _base_body(m["user_template"])))
     out += [
-        Criterion("meter", "Meter", "prosody", NEW_BODIES["meter"], needs=("meter",)),
+        Criterion("meter", "Meter", "prosody", NEW_BODIES["meter"]),
         Criterion("rhyme", "Rhyme", "prosody", NEW_BODIES["rhyme"]),
-        Criterion("length", "Length", "prosody", NEW_BODIES["length"], needs=("length",)),
+        Criterion("length", "Length", "prosody", NEW_BODIES["length"]),
         Criterion("naturalness", "Naturalness of wording", "added", NEW_BODIES["naturalness"]),
         Criterion("rhyme_words", "Rhyme-word naturalness", "added", NEW_BODIES["rhyme_words"]),
         Criterion("diction", "Diction and classical register", "added", NEW_BODIES["diction"]),
         Criterion("progression", "Progression and non-redundancy", "added", NEW_BODIES["progression"]),
-        Criterion("overall", "Overall quality", "added", NEW_BODIES["overall"], needs=("description",), ranks=True),
+        Criterion("overall", "Overall quality", "added", NEW_BODIES["overall"]),
     ]
     return out, system
 
 
-def response_schema(c: Criterion) -> dict:
-    props = {p: {"type": "INTEGER"} for p in POSITIONS}
-    required = list(POSITIONS)
-    if c.ranks:
-        props["ranking"] = {"type": "ARRAY", "items": {"type": "STRING", "enum": list(POSITIONS)}}
-        required.append("ranking")
-    return {"type": "OBJECT", "properties": props, "required": required}
+def response_schema(criteria: list[Criterion]) -> dict:
+    keys = [c.key for c in criteria]
+    return {"type": "OBJECT", "properties": {k: {"type": "INTEGER"} for k in keys}, "required": keys, "propertyOrdering": keys}
 
 
-def return_line(c: Criterion) -> str:
-    if c.ranks:
-        return ('Return:\n{"A": <integer 1-5>, "B": <integer 1-5>, "C": <integer 1-5>, '
-                '"ranking": ["<best label>", "<middle label>", "<worst label>"]}')
-    return 'Return:\n{"A": <integer 1-5>, "B": <integer 1-5>, "C": <integer 1-5>}'
+def return_line(criteria: list[Criterion]) -> str:
+    return "Return:\n{" + ", ".join(f'"{c.key}": <integer 1-5>' for c in criteria) + "}"
 
 
-def build_user_prompt(c: Criterion, row: dict) -> str:
-    """The user message of one call, from a map row. The request facts a criterion needs come first; the three poems
-    follow in the stored order; then the criterion's text and the answer format."""
-    parts: list[str] = []
-    if "description" in c.needs:
-        parts.append("Input description:\n" + (row.get("description") or "").strip())
-    if "meter" in c.needs:
-        parts.append(f"Requested meter: {row['meter']}" + (f" (form: {row['form']})" if row.get("form") else ""))
-    if "length" in c.needs:
-        parts.append(f"Requested length: {row['requested_hemistichs']} hemistichs ({row['requested_bayts']} bayts). "
-                     "Each numbered line below is one bayt of two hemistichs, separated by a dash.")
-    for p in POSITIONS:
-        parts.append(f"Poem {p}:\n{row['poems'][p]['text']}")
-    parts.append(c.body)
-    parts.append(return_line(c))
+def build_user_prompt(criteria: list[Criterion], row: dict, system: str) -> str:
+    """The user message of one call (one poem, all criteria), from a map row: the request facts, the poem, the
+    criteria in order, the answer format. Nothing in it names the poem's source or its id."""
+    n = len(criteria)
+    parts = ["Input description:\n" + (row.get("description") or "").strip(),
+             f"Requested meter: {row['meter']}" + (f" (form: {row['form']})" if row.get("form") else ""),
+             f"Requested length: {row['requested_hemistichs']} hemistichs ({row['requested_bayts']} bayts). "
+             "Each numbered line below is one bayt of two hemistichs, separated by a dash.",
+             "Poem:\n" + row["poems"][system]["text"],
+             f"Score the poem on each of the {n} criteria below, separately and independently. Use the scoring text of each "
+             "criterion only for that criterion."]
+    for i, c in enumerate(criteria, 1):
+        parts.append(f"### Criterion {i} of {n} (JSON key: {c.key})\n{c.body}")
+    parts.append(return_line(criteria))
     return "\n\n".join(parts)
 
 
-def parse_scores(text: str, c: Criterion) -> dict:
-    """The judge's answer as {"A": int, "B": int, "C": int[, "ranking": [...]]}; ValueError if it is not valid."""
+def parse_scores(text: str, criteria: list[Criterion]) -> dict:
+    """The judge's answer as {criterion key: int 1-5} for all criteria; ValueError if it is not valid."""
     t = (text or "").strip()
     t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
     data = json.loads(t)
     if not isinstance(data, dict):
         raise ValueError("the answer is not a JSON object")
     out: dict = {}
-    for p in POSITIONS:
-        v = data.get(p)
+    for c in criteria:
+        v = data.get(c.key)
         if isinstance(v, bool) or not isinstance(v, (int, float)) or int(v) != v or not 1 <= int(v) <= 5:
-            raise ValueError(f"score for poem {p} is not an integer from 1 to 5: {v!r}")
-        out[p] = int(v)
-    if c.ranks:
-        r = data.get("ranking")
-        if not isinstance(r, list) or sorted(r) != sorted(POSITIONS):
-            raise ValueError(f"ranking is not a permutation of A, B, C: {r!r}")
-        out["ranking"] = list(r)
+            raise ValueError(f"score for {c.key} is not an integer from 1 to 5: {v!r}")
+        out[c.key] = int(v)
     return out
 
 
@@ -293,9 +276,9 @@ PERMUTATIONS = list(itertools.permutations(SYSTEMS))      # the 6 orders of the 
 
 
 def permutation_for(rank: int, seed: int) -> tuple:
-    """The order (labels A, B, C) of the three systems for the prompt at position `rank` of the sample order. Balanced:
-    every consecutive block of six prompts uses each of the six orders exactly once (in a seeded order), so every system is
-    in every position equally often, and the choice does not depend on N."""
+    """The processing order of the three systems for the prompt at position `rank` of the sample order. Balanced: every
+    consecutive block of six prompts uses each of the six orders once (in a seeded order), and the choice does not depend on N.
+    It only decides which poem of a prompt is sent first; the judge never sees it."""
     block, idx = divmod(rank, len(PERMUTATIONS))
     order = list(range(len(PERMUTATIONS)))
     random.Random(_h(seed, "perm", block)).shuffle(order)
@@ -311,14 +294,13 @@ def build_map_rows(order: list[str], start: int, stop: int, meta: dict[str, dict
         pid = order[rank]
         m = meta[pid]
         req_bayts = int(m["requested_bayts"])
-        perm = permutation_for(rank, seed)
         entry = {}
-        for pos, system in zip(POSITIONS, perm):
+        for system in SYSTEMS:
             hs = split_hemistichs(poems[system][pid])
-            entry[pos] = {"system": system, "poem_id": f"{pid}:{system}", "n_hemistichs": len(hs), "text": format_poem(hs)}
+            entry[system] = {"poem_id": f"{pid}:{system}", "n_hemistichs": len(hs), "text": format_poem(hs)}
         rows.append({"rank": rank, "prompt_id": pid, "meter": m["meter"], "form": m.get("form") or "",
                      "requested_bayts": req_bayts, "requested_hemistichs": req_bayts * 2, "bucket": bucket_of(req_bayts),
-                     "description": m.get("description") or "", "order": list(perm), "poems": entry})
+                     "description": m.get("description") or "", "order": list(permutation_for(rank, seed)), "poems": entry})
     return rows
 
 
@@ -471,46 +453,43 @@ class RunStats:
     stopped: str = ""
 
 
-def done_keys(results: list[dict]) -> set[tuple]:
-    return {(r["prompt_id"], r["criterion"]) for r in results}
+def done_keys(results: list[dict]) -> set[str]:
+    """The poem ids already judged."""
+    return {r["poem_id"] for r in results}
 
 
-def _one_call(client, system_prompt: str, row: dict, c: Criterion, max_parse_tries: int = 3) -> dict:
-    user = build_user_prompt(c, row)
+def _one_call(client, system_prompt: str, row: dict, system: str, criteria: list[Criterion], max_parse_tries: int = 3) -> dict:
+    user = build_user_prompt(criteria, row, system)
+    schema = response_schema(criteria)
     last = ""
     totals = {"input_tokens": 0, "output_tokens": 0, "thinking_tokens": 0, "cached_tokens": 0, "total_tokens": 0}
     cost, source = None, ""
     t0 = time.time()
     for attempt in range(1, max_parse_tries + 1):
-        out = client.call(system_prompt, user, response_schema(c))
+        out = client.call(system_prompt, user, schema)
         for k in totals:
             totals[k] += int(out["usage"].get(k) or 0)
         if out.get("cost_usd") is not None:
             cost = (cost or 0.0) + out["cost_usd"]
         source = out.get("cost_source", source)
         try:
-            scores = parse_scores(out["text"], c)
+            scores = parse_scores(out["text"], criteria)
         except (ValueError, KeyError) as exc:
             last = f"{exc.__class__.__name__}: {str(exc)[:200]} (finish={out.get('finish')}, text={out['text'][:120]!r})"
             continue
-        by_system = {row["poems"][p]["system"]: scores[p] for p in POSITIONS}
-        rec = {"prompt_id": row["prompt_id"], "rank": row["rank"], "criterion": c.key, "scores": {p: scores[p] for p in POSITIONS},
-               "by_system": by_system, "tokens": totals, "cost_usd": cost, "cost_source": source,
-               "latency_sec": round(time.time() - t0, 3), "model": getattr(client, "model", ""), "parse_attempts": attempt,
-               "time": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())}
-        if c.ranks:
-            rec["ranking"] = scores["ranking"]
-            rec["ranking_systems"] = [row["poems"][p]["system"] for p in scores["ranking"]]
-        return rec
+        return {"poem_id": row["poems"][system]["poem_id"], "prompt_id": row["prompt_id"], "rank": row["rank"], "system": system,
+                "scores": scores, "tokens": totals, "cost_usd": cost, "cost_source": source,
+                "latency_sec": round(time.time() - t0, 3), "model": getattr(client, "model", ""), "parse_attempts": attempt,
+                "time": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())}
     raise ValueError(f"no valid answer after {max_parse_tries} tries: {last}")
 
 
 def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system_prompt: str, n: int, *, workers: int = 8,
               max_cost_usd: float = 0.0, window: int = 0, stop_event: threading.Event | None = None,
               progress_every: int = 25, log=print) -> RunStats:
-    """Make every call (prompt, criterion) of the first n map rows that results.jsonl does not have yet. Finished calls are
-    appended to results.jsonl as they complete (so a stop keeps all of them). Prompts are taken in sample order, all their
-    criteria together, so a partial run leaves whole prompts. Stops (and says why) at the budget, on a fatal API error, or
+    """Make every call (one poem, all criteria) of the first n map rows that results.jsonl does not have yet. Finished calls
+    are appended to results.jsonl as they complete (so a stop keeps all of them). Prompts are taken in sample order, the
+    three poems of a prompt together, so a partial run leaves (nearly) whole prompts. Stops (and says why) at the budget, on a fatal API error, or
     when stop_event is set; run again to continue."""
     judge_dir = pathlib.Path(judge_dir)
     rows = read_jsonl(judge_dir / "map.jsonl")
@@ -519,10 +498,10 @@ def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system
     results = read_jsonl(results_path)
     done = done_keys(results)
     spent = sum(float(r.get("cost_usd") or 0.0) for r in results)
-    todo = [(row, c) for row in rows for c in criteria if (row["prompt_id"], c.key) not in done]
+    todo = [(row, sysname) for row in rows for sysname in row["order"] if row["poems"][sysname]["poem_id"] not in done]
     stats = RunStats(done_before=len(done))
-    total_calls = len(rows) * len(criteria)
-    log(f"judge: {len(rows):,} prompts x {len(criteria)} criteria = {total_calls:,} calls; {total_calls - len(todo):,} already done, "
+    total_calls = len(rows) * len(SYSTEMS)
+    log(f"judge: {len(rows):,} prompts x {len(SYSTEMS)} poems = {total_calls:,} calls (each with all {len(criteria)} criteria); {total_calls - len(todo):,} already done, "
         f"{len(todo):,} to make" + (f"; spent so far ${spent:.4f}" if spent else ""))
     if not todo:
         return stats
@@ -531,7 +510,7 @@ def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system
     t0 = time.time()
     state = {"fatal": None, "futs": {}, "seen": set()}
 
-    def record(fut, row, c) -> None:
+    def record(fut, row, sysname) -> None:
         if fut in state["seen"]:                 # a call is recorded once, also when a stop drains the window
             return
         state["seen"].add(fut)
@@ -542,7 +521,7 @@ def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system
             return
         except Exception as exc:
             stats.errors += 1
-            append_jsonl(errors_path, {"prompt_id": row["prompt_id"], "criterion": c.key, "error": str(exc)[:500],
+            append_jsonl(errors_path, {"poem_id": row["poems"][sysname]["poem_id"], "prompt_id": row["prompt_id"], "system": sysname, "error": str(exc)[:500],
                                        "time": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())})
             return
         nonlocal spent
@@ -568,7 +547,7 @@ def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system
                 stats.stopped = f"budget reached (${spent:.4f} of ${max_cost_usd:.2f})"
                 break
             state["seen"] = set()
-            state["futs"] = {pool.submit(_one_call, client, system_prompt, row, c): (row, c) for row, c in todo[start:start + window]}
+            state["futs"] = {pool.submit(_one_call, client, system_prompt, row, sysname, criteria): (row, sysname) for row, sysname in todo[start:start + window]}
             for fut in cf.as_completed(state["futs"]):
                 record(fut, *state["futs"][fut])
             state["futs"] = {}
@@ -579,14 +558,14 @@ def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system
         # the stop button: calls already sent are paid for, so wait for them and keep their results; calls not started are dropped
         stop_event.set()
         stats.stopped = "stopped by you"
-        for fut, (row, c) in list(state["futs"].items()):
+        for fut, (row, sysname) in list(state["futs"].items()):
             if fut.cancel():
                 continue
             try:
                 fut.exception(timeout=120)
             except Exception:
                 pass
-            record(fut, row, c)
+            record(fut, row, sysname)
         raise
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
@@ -627,42 +606,39 @@ def _holm(ps: list[float]) -> list[float]:
 
 
 def load_scores(judge_dir: pathlib.Path, criteria: list[Criterion]) -> tuple[dict, list[dict]]:
-    """({prompt_id: {criterion: result row}} for the prompts with all criteria done, their map rows)."""
+    """({prompt_id: {system: result row}} for the prompts whose three poems are all judged, their map rows in sample order)."""
     maprows = {r["prompt_id"]: r for r in read_jsonl(pathlib.Path(judge_dir) / "map.jsonl")}
     by: dict[str, dict] = {}
     for r in read_jsonl(pathlib.Path(judge_dir) / "results.jsonl"):
-        by.setdefault(r["prompt_id"], {})[r["criterion"]] = r
+        by.setdefault(r["prompt_id"], {})[r["system"]] = r
     keys = {c.key for c in criteria}
-    complete = {pid: d for pid, d in by.items() if keys <= set(d) and pid in maprows}
+    complete = {pid: d for pid, d in by.items() if set(SYSTEMS) <= set(d) and pid in maprows
+                and all(keys <= set(d[s]["scores"]) for s in SYSTEMS)}
     return complete, [maprows[p] for p in sorted(complete, key=lambda p: maprows[p]["rank"])]
 
 
 def write_scores_csv(judge_dir: pathlib.Path, criteria: list[Criterion]) -> pathlib.Path:
-    """One row per (prompt, criterion, poem): the table to analyse; ids and positions are joined back from the map."""
+    """One row per (poem, criterion): the long table to analyse; the poem ids join to the verifier's tables."""
     complete, maprows = load_scores(judge_dir, criteria)
     path = pathlib.Path(judge_dir) / "scores.csv"
-    cols = ["rank", "prompt_id", "meter", "form", "requested_bayts", "bucket", "criterion", "system", "poem_id", "position",
-            "n_hemistichs", "score", "overall_rank"]
+    cols = ["rank", "prompt_id", "meter", "form", "requested_bayts", "bucket", "system", "poem_id", "n_hemistichs", "criterion", "score"]
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         for row in maprows:
-            for c in criteria:
-                rec = complete[row["prompt_id"]][c.key]
-                for p in POSITIONS:
-                    sysname = row["poems"][p]["system"]
+            for s in SYSTEMS:
+                for c in criteria:
                     w.writerow({"rank": row["rank"], "prompt_id": row["prompt_id"], "meter": row["meter"], "form": row["form"],
-                                "requested_bayts": row["requested_bayts"], "bucket": row["bucket"], "criterion": c.key,
-                                "system": sysname, "poem_id": row["poems"][p]["poem_id"], "position": p,
-                                "n_hemistichs": row["poems"][p]["n_hemistichs"], "score": rec["scores"][p],
-                                "overall_rank": (rec["ranking"].index(p) + 1) if c.ranks else ""})
+                                "requested_bayts": row["requested_bayts"], "bucket": row["bucket"], "system": s,
+                                "poem_id": row["poems"][s]["poem_id"], "n_hemistichs": row["poems"][s]["n_hemistichs"],
+                                "criterion": c.key, "score": complete[row["prompt_id"]][s]["scores"][c.key]})
     return path
 
 
 def report(judge_dir: pathlib.Path, criteria: list[Criterion], reps: int = 1000, seed: int = 7) -> str:
     """judge_report.md: calls, tokens and money; mean scores per system and criterion with bootstrap intervals; paired
-    differences with Holm-adjusted sign-flip p-values; win rates from the overall ranking; the same on the prompts where all
-    three poems have exactly the requested length; position bias; how well the length score agrees with the real count."""
+    differences with Holm-adjusted sign-flip p-values; win rates from the overall-quality scores (ties count half); the same
+    on the prompts where all three poems have exactly the requested length; how well the length score agrees with the real count."""
     judge_dir = pathlib.Path(judge_dir)
     complete, maprows = load_scores(judge_dir, criteria)
     allres = read_jsonl(judge_dir / "results.jsonl")
@@ -670,9 +646,9 @@ def report(judge_dir: pathlib.Path, criteria: list[Criterion], reps: int = 1000,
     rng = random.Random(seed)
     L: list[str] = ["# LLM judge: quality of human, released Shaer and verifier-search poems", ""]
     model = next((r.get("model") for r in allres if r.get("model")), "")
-    L.append(f"Judge model: `{model}`. {len(maprows):,} prompts with all {len(criteria)} criteria judged; "
-             f"{len(allres):,} calls finished, {len(errs)} failed calls logged (they are made again on the next run). "
-             "Every call shows the three poems in a seeded, balanced random order; scores are integers 1-5 per poem.")
+    L.append(f"Judge model: `{model}`. {len(maprows):,} prompts with all three poems judged (each on {len(criteria)} criteria); "
+             f"{len(allres):,} poems judged in total, {len(errs)} failed calls logged (they are made again on the next run). "
+             "Every call shows one poem with its request and returns its 13 integer scores (1-5); the judge is not told the source of the poem.")
     tin = sum(r["tokens"]["input_tokens"] for r in allres)
     tout = sum(r["tokens"]["output_tokens"] for r in allres)
     costs = [r["cost_usd"] for r in allres if r.get("cost_usd") is not None]
@@ -683,8 +659,8 @@ def report(judge_dir: pathlib.Path, criteria: list[Criterion], reps: int = 1000,
            + (f"{sum(costs) / len(costs):.5f}" if costs else "n/a"))
     L.append(f"| {len(allres):,} | {tin:,} | {tout:,} | {cost_txt} | {per} |")
     if costs and maprows:
-        per_prompt = sum(costs) / max(len(maprows), 1)
-        L.append(f"\nAbout ${per_prompt:.4f} per prompt (all {len(criteria)} criteria), i.e. about ${per_prompt * 3481:,.0f} for all 3,481 test prompts.")
+        per_prompt = sum(costs) / len(costs) * len(SYSTEMS)
+        L.append(f"\nAbout ${per_prompt:.4f} per prompt (its {len(SYSTEMS)} poems, all {len(criteria)} criteria), i.e. about ${per_prompt * 3481:,.0f} for all 3,481 test prompts.")
     if not maprows:
         L.append("\nNo prompt has all criteria yet.")
         text = "\n".join(L) + "\n"
@@ -697,7 +673,7 @@ def report(judge_dir: pathlib.Path, criteria: list[Criterion], reps: int = 1000,
         for c in criteria:
             cells = []
             for s in SYSTEMS:
-                vals = [float(complete[r["prompt_id"]][c.key]["by_system"][s]) for r in sel]
+                vals = [float(complete[r["prompt_id"]][s]["scores"][c.key]) for r in sel]
                 lo, hi = _boot_ci(vals, reps, rng)
                 cells.append(f"{_mean(vals):.2f} [{lo:.2f}, {hi:.2f}]")
             out.append(f"| {c.label} | " + " | ".join(cells) + " |")
@@ -709,7 +685,7 @@ def report(judge_dir: pathlib.Path, criteria: list[Criterion], reps: int = 1000,
         raw: dict = {}
         for pair in pairs:
             for c in criteria:
-                d = [float(complete[r["prompt_id"]][c.key]["by_system"][pair[0]] - complete[r["prompt_id"]][c.key]["by_system"][pair[1]])
+                d = [float(complete[r["prompt_id"]][pair[0]]["scores"][c.key] - complete[r["prompt_id"]][pair[1]]["scores"][c.key])
                      for r in sel]
                 lo, hi = _boot_ci(d, reps, rng)
                 raw[(pair, c.key)] = (_mean(d), lo, hi, _sign_flip_p(d, reps, rng))
@@ -723,37 +699,36 @@ def report(judge_dir: pathlib.Path, criteria: list[Criterion], reps: int = 1000,
         return out
 
     L += [""] + table(maprows, "All sampled prompts")
-    exact = [r for r in maprows if all(r["poems"][p]["n_hemistichs"] == r["requested_hemistichs"] for p in POSITIONS)]
+    exact = [r for r in maprows if all(r["poems"][s]["n_hemistichs"] == r["requested_hemistichs"] for s in SYSTEMS)]
     L += ["", f"The sensitivity check below keeps only the {len(exact):,} prompts where all three poems have exactly the requested "
               "number of hemistichs, so that a difference in length cannot explain a difference in score.", ""]
     if exact:
         L += table(exact, "Prompts where all three poems have the exact length")
-    ov = next((c for c in criteria if c.ranks), None)
+    ov = next((c for c in criteria if c.key == "overall"), None)
     if ov:
-        L += ["", "## Win rates from the overall ranking", "", "Share of prompts where the first system is ranked above the second (95% bootstrap interval).", "",
+        L += ["", "## Win rates from the overall-quality score", "",
+              "Share of prompts where the first system's poem scores higher than the second's (a tie counts half; 95% bootstrap interval).", "",
               "| pair | wins | 95% interval |", "|---|---:|---:|"]
         for a, b in (("verifier_search", "shaer_released"), ("verifier_search", "human"), ("shaer_released", "human")):
-            w = [1.0 if complete[r["prompt_id"]][ov.key]["ranking_systems"].index(a) < complete[r["prompt_id"]][ov.key]["ranking_systems"].index(b) else 0.0
-                 for r in maprows]
+            w = []
+            for r in maprows:
+                x, y = complete[r["prompt_id"]][a]["scores"][ov.key], complete[r["prompt_id"]][b]["scores"][ov.key]
+                w.append(1.0 if x > y else 0.5 if x == y else 0.0)
             lo, hi = _boot_ci(w, reps, rng)
             L.append(f"| {SYSTEM_LABELS[a]} over {SYSTEM_LABELS[b]} | {100 * _mean(w):.1f}% | [{100 * lo:.1f}, {100 * hi:.1f}] |")
-    L += ["", "## Position bias", "", "Mean score by the label a poem had (it should be near-equal: the order is balanced).", "",
-          "| criterion | A | B | C |", "|---|---:|---:|---:|"]
-    for c in criteria:
-        L.append(f"| {c.label} | " + " | ".join(f"{_mean([complete[r['prompt_id']][c.key]['scores'][p] for r in maprows]):.2f}" for p in POSITIONS) + " |")
     lc = next((c for c in criteria if c.key == "length"), None)
     if lc:
         agree = tot = 0
         for r in maprows:
-            for p in POSITIONS:
-                d = abs(r["poems"][p]["n_hemistichs"] - r["requested_hemistichs"])
-                s = complete[r["prompt_id"]][lc.key]["scores"][p]
+            for sysname in SYSTEMS:
+                d = abs(r["poems"][sysname]["n_hemistichs"] - r["requested_hemistichs"])
+                s = complete[r["prompt_id"]][sysname]["scores"][lc.key]
                 tot += 1
                 agree += int((d == 0) == (s == 5))
         L += ["", "## Does the judge count correctly?", "",
               f"The length score is 5 exactly when the poem has the requested number of hemistichs (counted here) in "
               f"{100 * agree / tot:.1f}% of {tot:,} poems. The same check for meter and rhyme needs the verifier's verdicts "
-              "(the exported M3/M4 tables); the long table `scores.csv` has the poem ids to join them."]
+              "(the verifier's exported tables); the long table `scores.csv` has the poem ids to join them."]
     text = "\n".join(L) + "\n"
     (judge_dir / "judge_report.md").write_text(text, encoding="utf-8")
     write_scores_csv(judge_dir, criteria)
@@ -856,6 +831,9 @@ def prepare_map(judge_dir: pathlib.Path, src: dict, n: int, *, seed: int, model:
                              "finished ones. Use the same seed, or move the judge folder away for a new study.")
     order = sample_order(src["meta"], seed)
     existing = sorted(read_jsonl(judge_dir / "map.jsonl"), key=lambda r: r["rank"])
+    if any(set(r.get("poems", {})) != set(SYSTEMS) for r in existing):
+        raise ValueError("judge/map.jsonl comes from an older version of this judge (poems labelled A/B/C, one call per criterion). "
+                         "Move or rename the judge folder on Drive to start the one-poem-per-call study. Nothing was changed.")
     for r in existing:
         if r["rank"] >= len(order) or order[r["rank"]] != r["prompt_id"]:
             raise ValueError("the stored map does not match the sample order of the current data (a source file changed?): "
