@@ -57,7 +57,9 @@ def test_thirteen_criteria_and_base_text_is_verbatim(crit):
     base = yaml.safe_load(PROMPTS.read_text(encoding="utf-8"))
     for c in criteria[:5]:
         tpl = base["metrics"][c.key]["user_template"]
-        assert c.body in tpl                       # the base paper's scoring text, unchanged
+        stripped = tpl.replace("Important:\n      Do not judge meter, rhyme consistency, or line-count adherence.\n\n", "")
+        assert c.body.replace("\n", " ").split() == stripped[stripped.index("Metric:"):stripped.index("Return:")].split()   # the base text, unchanged
+        assert "Do not judge meter" not in c.body
     assert "Return valid JSON only in this exact format" not in system
     assert "A score of 5 should be rare" in system and "ONE poem" in system and "independently" in system
 

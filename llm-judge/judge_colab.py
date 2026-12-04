@@ -33,7 +33,7 @@ import pv_colab as pv    # noqa: E402
 
 __version__ = jc.__version__             # the notebook's version line must equal this
 __updated__ = jc.__updated__
-NOTEBOOK_REQUIRED = "2.4.0"
+NOTEBOOK_REQUIRED = "2.5.0"
 PROMPT_FILE = REPO / "evaluation" / "judge_prompts_v2_strict.yaml"
 DEFAULT_SEARCH = "i2_k1_r8"              # the pre-registered search setting: 1 candidate per round, up to 8 rounds
 SECRET = "GEMINI_API_KEY"

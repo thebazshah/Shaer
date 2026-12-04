@@ -26,7 +26,7 @@ Add the Colab secret `GEMINI_API_KEY` (key icon in the left bar), open the noteb
 
 | # | criterion | group |
 |---|---|---|
-| 1-5 | description adherence, meaning, fluency, coherence, poeticness | the base paper's five (prompt text unchanged) |
+| 1-5 | description adherence, meaning, fluency, coherence, poeticness | the base paper's five (prompt text unchanged, except that Poeticness' sentence "Do not judge meter, rhyme consistency, or line-count adherence" is left out) |
 | 6-8 | meter, rhyme, length | prosody, each judged independently, with the requested meter / requested length given where needed |
 | 9-13 | naturalness of wording, rhyme-word naturalness, diction and classical register, progression and non-redundancy, overall quality | added; each criterion is scored independently of the others |
 

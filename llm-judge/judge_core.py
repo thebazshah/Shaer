@@ -47,7 +47,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.4.0"                    # bump on every change of this code (and the notebook's version with it)
+__version__ = "2.5.0"                    # bump on every change of this code (and the notebook's version with it)
 __updated__ = "2026-12-05 UTC"
 
 SYSTEMS = ("human", "shaer_released", "verifier_search")     # the three poem sources, in this fixed reference order
@@ -72,7 +72,10 @@ def _base_body(template: str) -> str:
     """The base paper's own text for a metric: from 'Metric:' up to (not including) 'Return:' (definition, remarks, scoring)."""
     i = template.index("Metric:")
     j = template.index("\nReturn:")
-    return template[i:j].strip()
+    body = template[i:j].strip()
+    # The base paper's Poeticness text says "Do not judge meter, rhyme consistency, or line-count adherence." Here meter, rhyme
+    # and length are criteria of the same call and must be judged, so that one paragraph (and only it) is left out.
+    return re.sub(r"\n*Important:\s*\n\s*Do not judge meter, rhyme consistency, or line-count adherence\.\s*\n", "\n\n", body).strip()
 
 
 PROSODY_NOTE = ("The vowel marks were removed from every poem on purpose, so do not penalise missing marks: read each line with "
