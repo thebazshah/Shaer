@@ -19,7 +19,7 @@ Add the Colab secret `GEMINI_API_KEY` (key icon in the left bar), open the noteb
 | Sample | the first `N` prompts of a seeded order, stratified by meter and length bucket (prompts where all three poems exist). `N = 400` is the first 400 of `N = 3481` |
 | Criterion order | the 13 criteria are shown in a **random order, different for every poem** (seeded by the seed and the poem id, so a retry uses the same order); the order is stored with the result and the report checks the score by position |
 | Scale | 1-5 with the Shaer paper's strict anchors and system prompt (`evaluation/judge_prompts_v2_strict.yaml`, text unchanged) |
-| Decoding | temperature 0, JSON answer with a response schema; no explanation |
+| Decoding | temperature 0, JSON answer with a response schema; no explanation. Output limit 16384 tokens because the model's thinking counts against it (2048 gave empty answers); a cut-off answer is retried with twice the room |
 
 ### The 13 criteria
 
@@ -65,6 +65,12 @@ Writes: `MyDrive/shaer-prosody/judge_one_poem/` → `map.jsonl`, `results.jsonl`
 * `results.jsonl`: poem id, system, the 13 scores, the criterion order used, tokens (in, out, thinking), cost, latency, model, time.
 * `transcripts.jsonl`: the **exact system prompt and user prompt sent** and the **raw answer text of every attempt** (with finish reason and tokens), one row per call. It is written before the result row.
 * `errors.jsonl`: a failed call with the raw answers of its attempts.
+
+### When calls fail
+
+Every failed call goes to `errors.jsonl` with the raw answers, tokens and cost of its attempts (failed attempts are paid for). The run
+stops by itself after 10 failures in a row and prints the first error. The usual cause is `finish=MAX_TOKENS` with an empty answer:
+the thinking used the whole output limit; raise `MAX_OUTPUT_TOKENS` or lower the thinking through `GENERATION_EXTRA`.
 
 ## Known limits (state them in the paper)
 

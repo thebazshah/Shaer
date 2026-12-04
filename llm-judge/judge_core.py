@@ -47,7 +47,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.2.0"                    # bump on every change of this code (and the notebook's version with it)
+__version__ = "2.3.0"                    # bump on every change of this code (and the notebook's version with it)
 __updated__ = "2026-12-05 UTC"
 
 SYSTEMS = ("human", "shaer_released", "verifier_search")     # the three poem sources, in this fixed reference order
@@ -387,7 +387,7 @@ class GeminiClient:
     URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     def __init__(self, api_key: str, model: str = DEFAULT_MODEL, *, price_in: float | None = None,
-                 price_out: float | None = None, temperature: float = 0.0, max_output_tokens: int = 2048,
+                 price_out: float | None = None, temperature: float = 0.0, max_output_tokens: int = 16384,
                  extra_generation_config: dict | None = None, timeout: float = 180.0, max_retries: int = 6,
                  min_interval: float = 0.0, session=None) -> None:
         if not api_key:
@@ -412,15 +412,15 @@ class GeminiClient:
         return post(self.URL.format(model=self.model), headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
                     json=payload, timeout=self.timeout)
 
-    def payload(self, system_prompt: str, user_prompt: str, schema: dict) -> dict:
+    def payload(self, system_prompt: str, user_prompt: str, schema: dict, max_output_tokens: int | None = None) -> dict:
         cfg = {"temperature": self.temperature, "responseMimeType": "application/json", "responseSchema": schema,
-               "maxOutputTokens": self.max_output_tokens}
+               "maxOutputTokens": int(max_output_tokens or self.max_output_tokens)}
         cfg.update(self.extra)
         return {"systemInstruction": {"parts": [{"text": system_prompt}]},
                 "contents": [{"role": "user", "parts": [{"text": user_prompt}]}], "generationConfig": cfg}
 
-    def call(self, system_prompt: str, user_prompt: str, schema: dict) -> dict:
-        payload = self.payload(system_prompt, user_prompt, schema)
+    def call(self, system_prompt: str, user_prompt: str, schema: dict, max_output_tokens: int | None = None) -> dict:
+        payload = self.payload(system_prompt, user_prompt, schema, max_output_tokens)
         t0, last = time.time(), ""
         for attempt in range(self.max_retries + 1):
             try:
@@ -473,11 +473,14 @@ def done_keys(results: list[dict]) -> set[str]:
     return {r["poem_id"] for r in results}
 
 
+MAX_OUTPUT_CAP = 65536            # the most a retry after a truncated answer asks for
+
+
 class ParseFailure(ValueError):
-    """No valid answer after the retries; `.attempts` holds the raw answers for the error log."""
-    def __init__(self, msg: str, attempts: list):
+    """No valid answer after the retries; `.attempts` holds the raw answers and `.cost`/`.tokens` what the attempts cost."""
+    def __init__(self, msg: str, attempts: list, cost: float | None = None, tokens: dict | None = None):
         super().__init__(msg)
-        self.attempts = attempts
+        self.attempts, self.cost, self.tokens = attempts, cost, tokens
 
 
 def _one_call(client, system_prompt: str, row: dict, system: str, criteria: list[Criterion], seed: int,
@@ -493,8 +496,9 @@ def _one_call(client, system_prompt: str, row: dict, system: str, criteria: list
     cost, source = None, ""
     attempts: list[dict] = []
     t0 = time.time()
+    limit = None                                    # None = the client's own limit; a truncated answer raises it for the retry
     for attempt in range(1, max_parse_tries + 1):
-        out = client.call(system_prompt, user, schema)
+        out = client.call(system_prompt, user, schema, limit)
         for k in totals:
             totals[k] += int(out["usage"].get(k) or 0)
         if out.get("cost_usd") is not None:
@@ -504,7 +508,11 @@ def _one_call(client, system_prompt: str, row: dict, system: str, criteria: list
         try:
             scores = parse_scores(out["text"], criteria)
         except (ValueError, KeyError) as exc:
-            last = f"{exc.__class__.__name__}: {str(exc)[:200]} (finish={out.get('finish')}, text={out['text'][:120]!r})"
+            last = (f"{exc.__class__.__name__}: {str(exc)[:200]} (finish={out.get('finish')}, "
+                    f"output tokens {out['usage'].get('output_tokens')}, of which thinking {out['usage'].get('thinking_tokens')}, "
+                    f"limit {limit or getattr(client, 'max_output_tokens', '?')}, text={out['text'][:120]!r})")
+            if out.get("finish") == "MAX_TOKENS":   # the model ran out of room (thinking counts): ask for twice as much
+                limit = min(MAX_OUTPUT_CAP, (limit or getattr(client, "max_output_tokens", 16384)) * 2)
             continue
         now = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
         return {"poem_id": poem_id, "prompt_id": row["prompt_id"], "rank": row["rank"], "system": system,
@@ -513,16 +521,17 @@ def _one_call(client, system_prompt: str, row: dict, system: str, criteria: list
                 "parse_attempts": attempt, "time": now,
                 "_transcript": {"poem_id": poem_id, "prompt_id": row["prompt_id"], "system": system, "model": getattr(client, "model", ""),
                                 "system_prompt": system_prompt, "user_prompt": user, "attempts": attempts, "time": now}}
-    raise ParseFailure(f"no valid answer after {max_parse_tries} tries: {last}", attempts)
+    raise ParseFailure(f"no valid answer after {max_parse_tries} tries: {last}", attempts, cost, totals)
 
 
 def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system_prompt: str, n: int, *, workers: int = 8,
               max_cost_usd: float = 0.0, window: int = 0, stop_event: threading.Event | None = None,
-              progress_every: int = 25, log=print, seed: int | None = None) -> RunStats:
+              progress_every: int = 25, log=print, seed: int | None = None, max_fail_streak: int = 10) -> RunStats:
     """Make every call (one poem, all criteria) of the first n map rows that results.jsonl does not have yet. Finished calls
     are appended to results.jsonl as they complete (so a stop keeps all of them). Prompts are taken in sample order, the
     three poems of a prompt together, so a partial run leaves (nearly) whole prompts. Stops (and says why) at the budget, on a fatal API error, or
-    when stop_event is set; run again to continue."""
+    when stop_event is set, or when `max_fail_streak` calls in a row fail (something is wrong: the first error is printed);
+    run again to continue."""
     judge_dir = pathlib.Path(judge_dir)
     if seed is None:                          # the seed the map was made with decides the criterion order too
         try:
@@ -546,9 +555,10 @@ def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system
     window = window or max(workers * 3, 8)
     stop_event = stop_event or threading.Event()
     t0 = time.time()
-    state = {"fatal": None, "futs": {}, "seen": set()}
+    state = {"fatal": None, "futs": {}, "seen": set(), "streak": 0, "first_error": ""}
 
     def record(fut, row, sysname) -> None:
+        nonlocal spent
         if fut in state["seen"]:                 # a call is recorded once, also when a stop drains the window
             return
         state["seen"].add(fut)
@@ -559,10 +569,18 @@ def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system
             return
         except Exception as exc:
             stats.errors += 1
-            append_jsonl(errors_path, {"poem_id": row["poems"][sysname]["poem_id"], "prompt_id": row["prompt_id"], "system": sysname, "error": str(exc)[:500],
+            state["streak"] += 1
+            state["first_error"] = state["first_error"] or str(exc)[:300]
+            lost = float(getattr(exc, "cost", None) or 0.0)          # failed attempts are paid for too
+            stats.cost_usd += lost
+            spent += lost
+            if stats.errors <= 3 or stats.errors % 10 == 0:
+                log(f"  ✗ failed ({stats.errors} so far): {row['poems'][sysname]['poem_id']}: {str(exc)[:300]}")
+            append_jsonl(errors_path, {"poem_id": row["poems"][sysname]["poem_id"], "prompt_id": row["prompt_id"], "system": sysname,
+                                       "cost_usd": getattr(exc, "cost", None), "tokens": getattr(exc, "tokens", None), "error": str(exc)[:500],
                                        "attempts": getattr(exc, "attempts", None), "time": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())})
             return
-        nonlocal spent
+        state["streak"] = 0
         append_jsonl(transcripts_path, rec.pop("_transcript"))      # first: a result is never without its transcript
         append_jsonl(results_path, rec)
         stats.made += 1
@@ -593,6 +611,12 @@ def run_judge(judge_dir: pathlib.Path, client, criteria: list[Criterion], system
             if state["fatal"]:
                 stats.stopped = f"fatal API error: {state['fatal']}"
                 break
+            if max_fail_streak and state["streak"] >= max_fail_streak:
+                stats.stopped = (f"{state['streak']} calls in a row failed, so the run was stopped to save money; first error: "
+                                 f"{state['first_error']}. Fix the cause (see errors.jsonl, whose rows hold the raw answers) and run again")
+                break
+            if progress_every:
+                log(f"  window done: {stats.made:,} made, {stats.errors} failed" + (f", ${spent:.4f}" if spent else ""))
     except KeyboardInterrupt:
         # the stop button: calls already sent are paid for, so wait for them and keep their results; calls not started are dropped
         stop_event.set()

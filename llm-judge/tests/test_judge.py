@@ -38,7 +38,7 @@ class FakeClient:
         self.lock = threading.Lock()
         self.fail_on = fail_on or set()
 
-    def call(self, system, user, schema):
+    def call(self, system, user, schema, max_output_tokens=None):
         with self.lock:
             self.calls += 1
         text = self.answer(user, schema) if hasattr(self, "answer") else json.dumps({k: 3 for k in schema["properties"]})
@@ -374,3 +374,37 @@ def test_failed_call_keeps_raw_answers_in_errors(tmp_path, crit):
     assert st.errors == 3
     err = jc.read_jsonl(tmp_path / "errors.jsonl")
     assert len(err) == 3 and all([a["text"] for a in e["attempts"]] == ["oops"] * 3 for e in err)
+
+
+def test_truncated_answers_are_retried_with_more_room_and_a_failing_run_stops(tmp_path, crit):
+    criteria, system = crit
+    meta, poems = make_data(40)
+    src = {"meta": meta, "poems": poems, "eligible": sorted(meta)}
+    jc.prepare_map(tmp_path, src, 30, seed=2026, model="m", log=lambda *a: None)
+
+    class Thinker(FakeClient):                      # the thinking model: answers only if it is given enough room
+        max_output_tokens = 2048
+        limits = []
+
+        def call(self, system, user, schema, max_output_tokens=None):
+            out = super().call(system, user, schema, max_output_tokens)
+            self.limits.append(max_output_tokens or self.max_output_tokens)
+            if (max_output_tokens or self.max_output_tokens) < 8192:
+                out.update(text="", finish="MAX_TOKENS", usage=dict(out["usage"], output_tokens=2048, thinking_tokens=2048))
+            return out
+    cl = Thinker()
+    st = jc.run_judge(tmp_path, cl, criteria, system, 2, workers=1, log=lambda *a: None)
+    assert st.errors == 0 and st.made == 6                      # 2048 -> 4096 -> 8192 worked on the third try
+    assert cl.limits[:3] == [2048, 4096, 8192]
+
+    class Never(FakeClient):
+        def call(self, *a):
+            out = super().call(*a)
+            out.update(text="", finish="MAX_TOKENS")
+            return out
+    logs = []
+    st2 = jc.run_judge(tmp_path, Never(), criteria, system, 30, workers=2, window=4, log=logs.append)
+    assert "in a row failed" in st2.stopped and st2.errors < 30 * 3 and st2.made == 0
+    assert any("failed" in l and "MAX_TOKENS" in l for l in logs)        # the first errors are printed
+    err = jc.read_jsonl(tmp_path / "errors.jsonl")
+    assert err and err[0]["cost_usd"] is not None and len(err[0]["attempts"]) == 3
