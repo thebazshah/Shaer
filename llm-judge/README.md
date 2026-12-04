@@ -14,7 +14,7 @@ Add the Colab secret `GEMINI_API_KEY` (key icon in the left bar), open the noteb
 |---|---|
 | Unit of judgement | one call = one poem × all 13 criteria: the judge sees one poem with its request and returns 13 scores (1-5) in one JSON object; a prompt costs 3 calls |
 | Order | poems are judged one at a time, so there is no position or contrast effect. The seeded, balanced order of the three systems inside a prompt (every block of six prompts uses each of the six orders once) only decides which is sent first |
-| Hidden ids | `judge/map.jsonl` stores for every prompt the poem ids (`<prompt id>:<system>`) and the normalised text; the judge never sees a system name or an id |
+| Hidden ids | `judge_one_poem/map.jsonl` stores for every prompt the poem ids (`<prompt id>:<system>`) and the normalised text; the judge never sees a system name or an id |
 | Same treatment | all vowel marks, tatweel, punctuation, digits, Latin letters and markers removed; Persian/Urdu letter shapes mapped to Arabic; one numbered bayt per line, the same separator |
 | Sample | the first `N` prompts of a seeded order, stratified by meter and length bucket (prompts where all three poems exist). `N = 400` is the first 400 of `N = 3481` |
 | Scale | 1-5 with the Shaer paper's strict anchors and system prompt (`evaluation/judge_prompts_v2_strict.yaml`, text unchanged) |
@@ -31,7 +31,7 @@ Add the Colab secret `GEMINI_API_KEY` (key icon in the left bar), open the noteb
 ### Stop and resume
 
 Same strategy as the other notebooks (`prosody-verifier/pv_colab.py`, `_phase`): the judge writes to the VM's disk and a background
-thread uploads every changed file to `MyDrive/shaer-prosody/judge/` through the Drive API (MD5-verified, JSONL only up to the last
+thread uploads every changed file to `MyDrive/shaer-prosody/judge_one_poem/` through the Drive API (MD5-verified, JSONL only up to the last
 complete line), once more when the cell finishes or is stopped (a stop then halts *Run all*). A new session copies back what it
 resumes from. A call is identified by the poem id (`<prompt id>:<system>`); a finished poem is never made again, so a stop or a crash costs at most
 the calls in flight, and raising `N` only adds the missing poems (N = 400 is 1,200 calls). Failed calls go to `errors.jsonl` and are tried again next run.
@@ -44,6 +44,8 @@ the cost is tokens × `PRICE_INPUT_PER_M` / `PRICE_OUTPUT_PER_M` (USD per millio
 if a response carries one; with no prices it stays empty. `MAX_COST_USD` stops the run at a budget (it continues on the next run).
 The report prints the totals and the projected cost of all 3,481 prompts.
 
+The output folder is `judge_one_poem`, **not** `judge`: an earlier run of the 13-calls-per-prompt design (three poems A/B/C per call) writes to `judge` and is never read or changed by this notebook.
+
 ## Files
 
 | File | What |
@@ -55,7 +57,7 @@ The report prints the totals and the projected cost of all 3,481 prompts.
 
 Reads (never written): `MyDrive/shaer-prosody/m4/test/selected/<condition>.jsonl` (search poems, with the human poem and the request
 facts), `MyDrive/shaer-repro-yehia/runs/e0/generations.jsonl` (released Shaer poems; else `shaer-prosody/m0/sources/e0`).
-Writes: `MyDrive/shaer-prosody/judge/` → `map.jsonl`, `results.jsonl`, `errors.jsonl`, `config.json`, `judge_report.md`, `scores.csv`.
+Writes: `MyDrive/shaer-prosody/judge_one_poem/` → `map.jsonl`, `results.jsonl`, `errors.jsonl`, `config.json`, `judge_report.md`, `scores.csv`.
 
 ## Known limits (state them in the paper)
 

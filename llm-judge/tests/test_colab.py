@@ -56,7 +56,7 @@ def test_run_uploads_stops_and_resumes_in_a_new_session(pvc, tmp_path):
     client = FakeClient()
     st = jcol.run(pvc, client, n=4, search_condition="i2_k1_r8", workers=3)
     assert st.made == 4 * 3
-    drive = pvc.drive_root / "judge"
+    drive = pvc.drive_root / jcol.JUDGE_FOLDER
     assert len(jc.read_jsonl(drive / "results.jsonl")) == 12 and len(jc.read_jsonl(drive / "map.jsonl")) == 4
     shutil.rmtree(pvc.root.parent, ignore_errors=True)       # a new Colab VM: empty disk, Drive keeps the files
     pv._ON_DRIVE.clear()
@@ -83,7 +83,7 @@ def test_stop_uploads_everything_then_resumes(pvc, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         jcol.run(pvc, FakeClient(), n=3, search_condition="i2_k1_r8", workers=2)
     monkeypatch.undo()
-    drive = pvc.drive_root / "judge"
+    drive = pvc.drive_root / jcol.JUDGE_FOLDER
     saved = len(jc.read_jsonl(drive / "results.jsonl"))
     assert saved >= 3                                          # what was written is on Drive after the stop
     st = jcol.run(pvc, FakeClient(), n=3, search_condition="i2_k1_r8", workers=2)
@@ -93,4 +93,14 @@ def test_stop_uploads_everything_then_resumes(pvc, monkeypatch):
 def test_report_is_written_to_drive(pvc):
     jcol.run(pvc, FakeClient(), n=6, search_condition="i2_k1_r8", workers=3)
     jcol.report(pvc, reps=50)
-    assert (pvc.drive_root / "judge" / "judge_report.md").exists() and (pvc.drive_root / "judge" / "scores.csv").exists()
+    assert (pvc.drive_root / jcol.JUDGE_FOLDER / "judge_report.md").exists() and (pvc.drive_root / jcol.JUDGE_FOLDER / "scores.csv").exists()
+
+
+def test_older_judge_folder_is_never_touched(pvc):
+    old = pvc.drive_root / "judge"
+    old.mkdir(parents=True)
+    (old / "results.jsonl").write_text('{"prompt_id": "x", "criterion": "meter"}\n', encoding="utf-8")
+    before = (old / "results.jsonl").read_bytes()
+    jcol.run(pvc, FakeClient(), n=3, search_condition="i2_k1_r8", workers=2)
+    assert jcol.JUDGE_FOLDER != "judge" and (pvc.drive_root / jcol.JUDGE_FOLDER / "results.jsonl").exists()
+    assert (old / "results.jsonl").read_bytes() == before and sorted(p.name for p in old.iterdir()) == ["results.jsonl"]

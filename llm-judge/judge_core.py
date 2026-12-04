@@ -12,10 +12,10 @@ A prompt (a poetry request) therefore costs three calls, one per source.
 
 What is stored
 --------------
-  judge/map.jsonl       one row per sampled prompt: the three poems (id, normalised text, hemistich count) by system
-  judge/results.jsonl   one row per finished call (= one poem): its 13 scores, tokens, cost, latency
-  judge/errors.jsonl    calls that failed (not counted as done: the next run tries them again)
-  judge/config.json     seed, model, systems (a changed seed/systems would change the sample, so it is refused)
+  judge_one_poem/map.jsonl       one row per sampled prompt: the three poems (id, normalised text, hemistich count) by system
+  judge_one_poem/results.jsonl   one row per finished call (= one poem): its 13 scores, tokens, cost, latency
+  judge_one_poem/errors.jsonl    calls that failed (not counted as done: the next run tries them again)
+  judge_one_poem/config.json     seed, model, systems (a changed seed/systems would change the sample, so it is refused)
 
 Growing N
 ---------
@@ -40,7 +40,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.0.0"                    # bump on every change of this code (and the notebook's version with it)
+__version__ = "2.1.0"                    # bump on every change of this code (and the notebook's version with it)
 __updated__ = "2026-12-05 UTC"
 
 SYSTEMS = ("human", "shaer_released", "verifier_search")     # the three poem sources, in this fixed reference order
@@ -826,14 +826,14 @@ def prepare_map(judge_dir: pathlib.Path, src: dict, n: int, *, seed: int, model:
     if cfg_path.exists():
         old = json.loads(cfg_path.read_text(encoding="utf-8"))
         if old.get("seed") != seed or tuple(old.get("systems", SYSTEMS)) != SYSTEMS:
-            raise ValueError(f"judge/config.json says seed={old.get('seed')} systems={old.get('systems')}, but this run uses seed={seed}: "
+            raise ValueError(f"judge_one_poem/config.json says seed={old.get('seed')} systems={old.get('systems')}, but this run uses seed={seed}: "
                              "a different seed is a different sample and poem order, so its calls could not be mixed with the "
                              "finished ones. Use the same seed, or move the judge folder away for a new study.")
     order = sample_order(src["meta"], seed)
     existing = sorted(read_jsonl(judge_dir / "map.jsonl"), key=lambda r: r["rank"])
     if any(set(r.get("poems", {})) != set(SYSTEMS) for r in existing):
-        raise ValueError("judge/map.jsonl comes from an older version of this judge (poems labelled A/B/C, one call per criterion). "
-                         "Move or rename the judge folder on Drive to start the one-poem-per-call study. Nothing was changed.")
+        raise ValueError("judge_one_poem/map.jsonl comes from an older version of this judge (poems labelled A/B/C, one call per criterion). "
+                         "Use another output folder for the one-poem-per-call study. Nothing was changed.")
     for r in existing:
         if r["rank"] >= len(order) or order[r["rank"]] != r["prompt_id"]:
             raise ValueError("the stored map does not match the sample order of the current data (a source file changed?): "
