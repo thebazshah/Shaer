@@ -1,8 +1,8 @@
 \section{Methodology}
 \label{sec:methods}
 
-Figure~\ref{fig:pipeline} shows the study. Each step uses the outputs of the one before it. We name the steps M0, M1, M3,
-M4 and M5; M2 (an expert gold set) and M6 (a quality study) are planned and not part of this paper
+Figure~\ref{fig:pipeline} shows the study. Each step uses the outputs of the one before it. We name the steps by what they do: the headroom audit, the prosody verifier, strict re-scoring,
+hemistich search and rhyme-letter training. An expert gold set and a quality study are planned and not part of this paper
 (Sections~\ref{sec:limits} and~\ref{sec:future}).
 
 \begin{figure*}[t]
@@ -25,17 +25,17 @@ M4 and M5; M2 (an expert gold set) and M6 (a quality study) are planned and not 
 \label{fig:pipeline}
 \end{figure*}
 
-\subsection{M0: a first audit with simple checks}
+\subsection{The headroom audit: a first look with simple checks}
 \label{sec:m0}
-Before building anything, we asked how much room for improvement the released poems leave. M0 uses only simple, transparent
+Before building anything, we asked how much room for improvement the released poems leave. The headroom audit uses only simple, transparent
 checks on the written text: the number of hemistichs against the request; the share of bayts that the BiLSTM puts in
 the requested meter; a written-form heuristic for the rhyme (whether the last letter of each bayt, after removing common
 endings, is the same); and how many vowel marks the text carries. The heuristics for rhyme are rough, so we read them
 against the same heuristic applied to the human poems.
 
-\subsection{M1: a formal prosody verifier}
+\subsection{The prosody verifier: a formal check}
 \label{sec:m1}
-M1 is the core of the work. Given a poem, a requested meter and form, it decides whether every hemistich scans, whether
+The prosody verifier is the core of the work. Given a poem, a requested meter and form, it decides whether every hemistich scans, whether
 every bayt is a permitted pair, whether the rhyme holds and whether the length is right. It is written in plain Python.
 Its only learned part is a table of word pronunciations counted from the training poems. It has six parts.
 
@@ -91,9 +91,9 @@ The verifier is a checklist, not a learned judge. It can say \emph{no}, it can s
 Its one soft part, the pronunciation prior, is counted from the training split only, never from the test poems.
 \end{plain}
 
-\subsection{M3: strict re-scoring and control samples}
+\subsection{Strict re-scoring and control samples}
 \label{sec:m3}
-M3 applies the verifier to every poem of E0, E1 and E3 and to the human poem written for each test prompt (the
+Strict re-scoring applies the verifier to every poem of the released poems, the released adapter and the re-trained model and to the human poem written for each test prompt (the
 \emph{reference}). For every poem it stores the hemistich verdicts, the BiLSTM verdicts on the same bayts, the rhyme analysis
 and the length, in both modes. Exact checks guard the pipeline: the hemistich counts must equal the scorer's, the
 BiLSTM bayts must align with the verifier's, and the official structural metrics recomputed from our records must equal the
@@ -104,9 +104,9 @@ human poem is judged against a different meter. In the \emph{mixed-rhyme} contro
 bayts is joined to the second half of another poem with the same meter but a different raw\={\i}. A good verifier
 should reject almost all of both.
 
-\subsection{M4: verifier-guided hemistich search}
+\subsection{Verifier-guided hemistich search}
 \label{sec:m4}
-M4 uses the verifier \emph{while the poem is written}. Instead of sampling a whole poem and hoping it is valid, the model writes one hemistich
+Hemistich search uses the verifier \emph{while the poem is written}. Instead of sampling a whole poem and hoping it is valid, the model writes one hemistich
 at a time. Each candidate is checked against the poem so far and kept only if it adds no new defect: it must scan in
 the requested meter at its position, its bayt must be a permitted pair, it must keep the \d{d}arb form, and from the second
 bayt on it must keep the raw\={\i} and its vowel (Algorithm~\ref{alg:search}). The search has two settings: $k$ candidates
@@ -145,14 +145,14 @@ compare the search with the best-of-$N$ whose budget is at least as large. We ca
 and five search settings; a rule fixed before the test run picked the search setting with the highest strict validity
 inside the budget of best-of-4 ($k=1$, $R=8$). It is then run once on the full test set.
 
-\subsection{M5: telling the model the rhyme letter (variant 2a)}
+\subsection{Rhyme-letter training: telling the model the rhyme letter (variant 2a)}
 \label{sec:m5}
 Shaer's prompt never mentions the rhyme, so the model has to guess it. Variant 2a adds one line to every prompt, before
 the topic: \ar{حرف الروي: ن} (``rhyme letter: n''), where the letter is the raw\={\i} that the verifier finds in the poem
-itself. The training script, data and settings are otherwise those of E3; only the prompt changes. At test time the prompt
+itself. The training script, data and settings are otherwise those of the re-trained model; only the prompt changes. At test time the prompt
 asks for the raw\={\i} of the \emph{human poem} for that prompt, so we can measure whether it was followed. The comparison
-is paired by prompt with E3, and with the released adapter (E1). A decision rule fixed in advance allows the next variants
-(2b, clean training data; 2c, rounds of self-training) only if 2a beats E3 on strict validity or rhyme with a 95\%
+is paired by prompt with the re-trained model, and with the released adapter. A decision rule fixed in advance allows the next variants
+(2b, clean training data; 2c, rounds of self-training) only if 2a beats the re-trained model on strict validity or rhyme with a 95\%
 interval above zero and does not lose on diversity or copying. We report the rule but do not run 2b and 2c.
 
 \subsection{Metrics and statistics}

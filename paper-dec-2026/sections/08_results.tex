@@ -1,7 +1,7 @@
 \section{Results}
 \label{sec:results}
 
-All numbers come from the report files our pipeline writes to Google Drive (M0, M1, M3, M4, M5). Intervals in brackets
+All numbers come from the report files our pipeline writes to Google Drive (headroom audit, prosody verifier, strict re-scoring, hemistich search, rhyme-letter training). Intervals in brackets
 are 95\% bootstrap intervals over prompts. ``Points'' (pp) are percentage points.
 
 \subsection{RQ1: Can Shaer be reproduced?}
@@ -19,36 +19,36 @@ and count adherence (Adh.), all as defined by Shaer.}
 Run & Acc.\ (\%) & Conf. & Exact (\%) & Adh. \\
 \midrule
 Shaer, paper & 95.17 & 0.9064 & 83.40 & 0.9792 \\
-E0 released poems & 95.17 & 0.9064 & 83.40 & 0.9792 \\
-E1 released adapter, our generation & 80.15 & 0.6613 & 82.07 & 0.9764 \\
-E3 our re-training & 78.63 & 0.6324 & 85.29 & 0.9833 \\
+Released poems & 95.17 & 0.9064 & 83.40 & 0.9792 \\
+Released adapter, our generation & 80.15 & 0.6613 & 82.07 & 0.9764 \\
+Our re-training & 78.63 & 0.6324 & 85.29 & 0.9833 \\
 \midrule
 Yehia untuned, paper & 26.49 & 0.1494 & 44.47 & 0.7680 \\
-E2 untuned, our generation & 26.86 & 0.1435 & 42.32 & 0.7549 \\
+Untuned model, our generation & 26.86 & 0.1435 & 42.32 & 0.7549 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\paragraph{E0 and E2 reproduce.} Re-scoring the released poems gives every published number exactly, so the evaluation
-code and the BiLSTM behave as described. The untuned model (E2) is within 0.4 points of the paper in base-meter accuracy
+\paragraph{The released poems and the untuned model reproduce.} Re-scoring the released poems gives every published number exactly, so the evaluation
+code and the BiLSTM behave as described. The untuned model is within 0.4 points of the paper in base-meter accuracy
 and within 2.2 points in exact count, which is about the variation one sampled generation has. One detail: the paper
 describes base-meter accuracy as a majority vote over the bayts, but the published 95.17\% is reproduced only by the
 prediction for the \emph{first} bayt. A majority vote gives 98.76\% on the same poems.
 
-\paragraph{E1 and E3 do not reproduce the meter numbers.} New poems from the released adapter reach 80.15\% base-meter
+\paragraph{The released adapter and our re-training do not reproduce the meter numbers.} New poems from the released adapter reach 80.15\% base-meter
 accuracy and a conformity of 0.66, about 15 points and 0.25 below the released poems, while their length metrics match the paper.
-Our re-trained model (E3) behaves almost like E1. Because E1 and E3 agree with each other and differ from E0 only in
+Our re-trained model behaves almost like the released adapter. Because the two agree with each other and differ from the released poems only in
 meter, the likely cause is in generation rather than in the weights. We see three candidate explanations that we could not
 separate: (i) \emph{precision}, since the adapter was trained on a 4-bit base but we generated with a bf16 base;
 (ii) the \emph{inference engine and sampling} used for the released poems; (iii) the \emph{checkpoint} the released
 poems came from. Our training reached a best evaluation loss of 2.3205 at step 2,400, against 2.2074 at step 3,000 in the
 paper; training ran over several Colab sessions with resumption, and the paper does not report seed-to-seed variance, so we
-cannot say whether this gap is unusual. We treat E0 as the main sample because it is what the paper's numbers describe, and
-E1 and E3 as additional samples. E3 is also the baseline for variant 2a.
+cannot say whether this gap is unusual. We treat the released poems as the main sample because it is what the paper's numbers describe, and
+the released adapter and the re-trained model as additional samples. The re-trained model is also the baseline for variant 2a.
 
 \begin{answer}[RQ1: answer]
-Partly. The published scores can be re-computed exactly from the released poems (E0), and the untuned model matches
-(E2). New poems from the released adapter (E1) and from our re-training (E3) are about 15 points lower on Shaer's own
+Partly. The published scores can be re-computed exactly from the released poems, and the untuned model matches.
+New poems from the released adapter and from our re-training are about 15 points lower on Shaer's own
 meter metric. We cannot tell whether the cause is precision, the inference engine or the checkpoint.
 \end{answer}
 
@@ -91,26 +91,26 @@ is judged strictly valid, and only 0.6\% of the wrong-meter bayts and 0.3\% of t
 \begin{answer}[RQ2: answer]
 Largely yes. The verifier accepts most human lines, rejects most damaged ones, catches all planted rhyme breaks and says
 no to both controls. It is not a perfect judge: it also rejects about 12\% of human hemistichs and misses small
-damage such as one missing letter. Section~\ref{sec:limits} comes back to this, and an expert gold set (M2) is planned.
+damage such as one missing letter. Section~\ref{sec:limits} comes back to this, and an expert gold set is planned.
 \end{answer}
 
 \subsection{RQ3: How valid are the poems?}
 \label{sec:res-measure}
 
-\paragraph{A first audit (M0).} Simple checks on the written text already show three gaps (Table~\ref{tab:m0}). The released
+\paragraph{The headroom audit.} Simple checks on the written text already show three gaps (Table~\ref{tab:m0}). The released
 poems often have the wrong length (83\% exact, 15\% too long). The rhyme is the largest gap: by the written-form
-heuristic only 44\% of E0 poems keep one rhyme letter, against 95\% of human poems. And even by the BiLSTM, only 52\% of E1
-and 49\% of E3 poems have \emph{every} bayt on the requested meter, against 94\% for the human poems.
+heuristic only 44\% of the released poems keep one rhyme letter, against 95\% of human poems. And even by the BiLSTM, only 52\% of the released-adapter poems
+and 49\% of the re-trained poems have \emph{every} bayt on the requested meter, against 94\% for the human poems.
 
 \begin{table*}[t]
 \centering
-\caption{M0 audit, in per cent of the 3,481 poems. Rhyme and ``strict form'' are written-form heuristics, to be read
-against the human column. E2 is not in the M0 file (the E2 column in that file comes from an earlier base model and is left out).}
+\caption{Headroom audit, in per cent of the 3,481 poems. Rhyme and ``strict form'' are written-form heuristics, to be read
+against the human column. The untuned model is not in the audit file (its column in that file comes from an earlier base model and is left out).}
 \label{tab:m0}
 \small
 \begin{tabular}{@{}l r r r r@{}}
 \toprule
- & Human & E0 & E1 & E3 \\
+ & Human & Released & Adapter & Re-trained \\
 \midrule
 Exact length & 100.0 & 83.4 & 82.1 & 85.3 \\
 Too long & 0.0 & 15.4 & 17.0 & 11.4 \\
@@ -124,15 +124,15 @@ Strict form: length, meter, rhyme (heuristic) & 90.1 & 40.4 & 26.2 & 25.5 \\
 \end{tabular}
 \end{table*}
 
-\paragraph{Strict re-scoring (M3).} Table~\ref{tab:m3} gives the verifier's verdict on the same poems. The headline is
-the first column: only \textbf{9.0\%} of the released poems (E0) are strictly valid, against \textbf{54.9\%} of human poems. Our
+\paragraph{Strict re-scoring.} Table~\ref{tab:m3} gives the verifier's verdict on the same poems. The headline is
+the first column: only \textbf{9.0\%} of the released poems are strictly valid, against \textbf{54.9\%} of human poems. Our
 generations from the released adapter and from our re-training reach 5.2\% and 5.3\%. The paired difference to the human
-poems is $-45.9$ points for E0 [$-47.7$, $-44.2$] and $-49.7$ for E3 [$-51.3$, $-48.0$]. Even the human poems reach only 55\%, because the
+poems is $-45.9$ points for the released poems [$-47.7$, $-44.2$] and $-49.7$ for the re-trained model [$-51.3$, $-48.0$]. Even the human poems reach only 55\%, because the
 verifier is strict and corpus poems contain irregularities; so the right comparison is with the human column, not with 100\%.
 
 \begin{table*}[t]
 \centering
-\caption{M3: strict re-scoring, letters mode, margin 1.5 (per cent of poems, with 95\% intervals). Controls are built from human poems.}
+\caption{Strict re-scoring, letters mode, margin 1.5 (per cent of poems, with 95\% intervals). Controls are built from human poems.}
 \label{tab:m3}
 \small
 \begin{tabular}{@{}l r r r r r@{}}
@@ -140,9 +140,9 @@ verifier is strict and corpus poems contain irregularities; so the right compari
 System & Strictly valid & Meter & Rhyme & Exact length & Poems \\
 \midrule
 Human reference & 54.9 [53.4, 56.5] & 57.1 & 93.1 & 100.0 & 3,481 \\
-E0 released poems & 9.0 [8.0, 10.0] & 15.5 & 38.2 & 83.4 & 3,481 \\
-E1 released adapter & 5.2 [4.4, 5.9] & 8.9 & 36.3 & 82.1 & 3,481 \\
-E3 our re-training & 5.3 [4.5, 6.0] & 8.9 & 37.5 & 85.3 & 3,481 \\
+Released poems & 9.0 [8.0, 10.0] & 15.5 & 38.2 & 83.4 & 3,481 \\
+Released adapter & 5.2 [4.4, 5.9] & 8.9 & 36.3 & 82.1 & 3,481 \\
+Our re-training & 5.3 [4.5, 6.0] & 8.9 & 37.5 & 85.3 & 3,481 \\
 \midrule
 Control: wrong meter & 0.0 [0.0, 0.0] & 0.0 & 93.1 & 100.0 & 3,481 \\
 Control: mixed rhyme & 0.0 [0.0, 0.0] & 38.8 & 0.3 & 100.0 & 1,487 \\
@@ -151,33 +151,33 @@ Control: mixed rhyme & 0.0 [0.0, 0.0] & 38.8 & 0.3 & 100.0 & 1,487 \\
 \end{table*}
 
 \paragraph{The classifier and the verifier disagree.} Figure~\ref{fig:bayts} compares, bayt by bayt, what the BiLSTM and
-the verifier accept. For E0 the BiLSTM accepts 95.4\% of the bayts, almost the 97.3\% it accepts for human poems; the
-verifier accepts 53.8\% of E0 bayts against 82.1\% of human bayts. In 25.8\% of E0 bayts at least one hemistich has \emph{no
-reading at all} in the requested meter (5.2\% for human poems). Among the bayts the BiLSTM accepts, 24.3\% of E0
-bayts have such a hemistich, against 4.3\% of human bayts (M1 report, vowel marks removed). The agreement between the two judges per bayt is
-close to chance for E0 ($\kappa=0.05$ with the written marks, 0.08 without) and low for human poems (0.17).
+the verifier accept. For the released poems the BiLSTM accepts 95.4\% of the bayts, almost the 97.3\% it accepts for human poems; the
+verifier accepts 53.8\% of the released bayts against 82.1\% of human bayts. In 25.8\% of the released bayts at least one hemistich has \emph{no
+reading at all} in the requested meter (5.2\% for human poems). Among the bayts the BiLSTM accepts, 24.3\% of the released
+bayts have such a hemistich, against 4.3\% of human bayts (verifier report, vowel marks removed). The agreement between the two judges per bayt is
+close to chance for the released poems ($\kappa=0.05$ with the written marks, 0.08 without) and low for human poems (0.17).
 
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
 \begin{axis}[ybar,width=0.85\columnwidth,height=5.6cm,bar width=13pt,ymin=0,ymax=105,
-  symbolic x coords={Human,E0,E1,E3},xtick=data,ylabel={bayts on the requested meter (\%)},
+  symbolic x coords={Human,Released,Adapter,Retrained},xtick=data,ylabel={bayts on the requested meter (\%)},
   legend style={at={(0.5,1.08)},anchor=south,legend columns=2,draw=none},
   enlarge x limits=0.2,nodes near coords,nodes near coords style={font=\scriptsize},every node near coord/.append style={yshift=1pt}]
-\addplot[fill=gray!55,draw=none] coordinates {(Human,97.3)(E0,95.4)(E1,82.1)(E3,79.6)};
-\addplot[fill=teal,draw=none] coordinates {(Human,82.1)(E0,53.8)(E1,44.2)(E3,41.9)};
+\addplot[fill=gray!55,draw=none] coordinates {(Human,97.3)(Released,95.4)(Adapter,82.1)(Retrained,79.6)};
+\addplot[fill=teal,draw=none] coordinates {(Human,82.1)(Released,53.8)(Adapter,44.2)(Retrained,41.9)};
 \legend{BiLSTM classifier (Shaer's metric),Rule-based verifier}
 \end{axis}
 \end{tikzpicture}
-\caption{The share of bayts accepted on the requested meter by the classifier and by the verifier (M3, letters mode).
+\caption{The share of bayts accepted on the requested meter by the classifier and by the verifier (strict re-scoring, letters mode).
 The classifier hardly separates the released poems from human poems; the verifier does.}
 \label{fig:bayts}
 \end{figure}
 
 \paragraph{Validity falls with length.} A poem is strictly valid only if every bayt is. Figure~\ref{fig:length} shows
-that E0 poems of 1--3 bayts are strictly valid in 17.5\% of cases, but poems of 4--6, 7--10 and 11--20 bayts in 2.2\%, 0.6\% and 0\%.
-E3 behaves the same (10.2\%, 1.6\%, 0\%, 0\%). Human poems also fall (70.5\% to 25.4\%), but much more slowly. Since only
-about 42\% of E3 bayts are on meter, the chance that all of ten bayts are is tiny.
+that released poems of 1--3 bayts are strictly valid in 17.5\% of cases, but poems of 4--6, 7--10 and 11--20 bayts in 2.2\%, 0.6\% and 0\%.
+The re-trained model behaves the same (10.2\%, 1.6\%, 0\%, 0\%). Human poems also fall (70.5\% to 25.4\%), but much more slowly. Since only
+about 42\% of the re-trained model's bayts are on meter, the chance that all of ten bayts are is tiny.
 
 \begin{figure}[t]
 \centering
@@ -190,22 +190,22 @@ about 42\% of E3 bayts are on meter, the chance that all of ten bayts are is tin
 \addplot[color=blue!60!black,mark=o] coordinates {(1--3,10.2)(4--6,1.6)(7--10,0.0)(11--20,0.0)};
 \addplot[color=gold,mark=diamond*] coordinates {(1--3,30.2)(4--6,6.0)(7--10,2.1)(11--20,0.2)};
 \addplot[color=teal,mark=*,very thick] coordinates {(1--3,70.0)(4--6,63.5)(7--10,65.8)(11--20,66.2)};
-\legend{Human,E0 released,E3 re-trained,Best-of-4,Hemistich search}
+\legend{Human,Released poems,Re-trained model,Best-of-4,Hemistich search}
 \end{axis}
 \end{tikzpicture}
-\caption{Strict validity by requested length (bayts). Human, E0 and E3 are from M3; best-of-4 and the hemistich search are
-from M4 (Section~\ref{sec:res-search}). The search stays near 66\% at every length.}
+\caption{Strict validity by requested length (bayts). Human, released and re-trained poems are from strict re-scoring; best-of-4 and the hemistich search are
+from hemistich search (Section~\ref{sec:res-search}). The search stays near 66\% at every length.}
 \label{fig:length}
 \end{figure}
 
-\paragraph{What kind of errors?} Rhyme is as weak as meter: only 38\% of E0 poems pass the rhyme check against 93\% of
-human poems, and more than half of E0 poems (52.1\%) do not keep a single raw\={\i}. 16.6\% of E0 poems have the wrong
-number of hemistichs, nearly all of them too many. Validity differs by meter: for E3, 9.3\% of \d{T}aw\={\i}l poems are strictly
+\paragraph{What kind of errors?} Rhyme is as weak as meter: only 38\% of the released poems pass the rhyme check against 93\% of
+human poems, and more than half of the released poems (52.1\%) do not keep a single raw\={\i}. 16.6\% of the released poems have the wrong
+number of hemistichs, nearly all of them too many. Validity differs by meter: for the re-trained model, 9.3\% of \d{T}aw\={\i}l poems are strictly
 valid, but 1.5\% of Raml poems, and none of the few Mad\={\i}d and Hazaj poems.
 
 \paragraph{Is this an artefact of the verifier's settings?} No setting rescues the baselines (Table~\ref{tab:robust}). With
-no margin at all, E0 reaches 13.6\% strictly valid and E3 9.6\%. In binding mode, where the written vowel marks must also be
-right, the numbers fall to 5.1\% (E0) and 3.2\% (E3) while human poems stay at 52.5\%.
+no margin at all, the released poems reach 13.6\% strictly valid and the re-trained model 9.6\%. In binding mode, where the written vowel marks must also be
+right, the numbers fall to 5.1\% (released poems) and 3.2\% (re-trained model) while human poems stay at 52.5\%.
 
 \begin{table*}[t]
 \centering
@@ -217,9 +217,9 @@ right, the numbers fall to 5.1\% (E0) and 3.2\% (E3) while human poems stay at 5
 System & margin 1.0 & \textbf{margin 1.5} & margin 3.0 & no margin & binding mode \\
 \midrule
 Human reference & 51.0 & \textbf{54.9} & 66.0 & 69.7 & 52.5 \\
-E0 released poems & 8.4 & \textbf{9.0} & 11.9 & 13.6 & 5.1 \\
-E1 released adapter & 4.9 & \textbf{5.2} & 6.9 & 8.9 & 3.1 \\
-E3 our re-training & 4.6 & \textbf{5.3} & 7.8 & 9.6 & 3.2 \\
+Released poems & 8.4 & \textbf{9.0} & 11.9 & 13.6 & 5.1 \\
+Released adapter & 4.9 & \textbf{5.2} & 6.9 & 8.9 & 3.1 \\
+Our re-training & 4.6 & \textbf{5.3} & 7.8 & 9.6 & 3.2 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -267,7 +267,7 @@ uses the same number of tokens. McNemar's test counts 1,867 prompts that only th
 
 \begin{table*}[t]
 \centering
-\caption{M4 on the 3,481 test prompts (letters mode, margin 1.5; per cent of poems unless stated). I0 is one sample, I1
+\caption{Hemistich search on the 3,481 test prompts (letters mode, margin 1.5; per cent of poems unless stated). I0 is one sample, I1
 best-of-$N$ drawn from one pool of four samples, I2 the hemistich search ($k=1$, $R=8$). Bayts and meter-BiLSTM columns are per cent of bayts.}
 \label{tab:m4}
 \small
@@ -301,7 +301,7 @@ in binding mode reached 50.5\% on that stricter measure, against 13.8\% for best
 
 \begin{table*}[t]
 \centering
-\caption{Views of M4 that the search does not optimise directly (per cent unless stated).}
+\caption{Views of the hemistich search that the search does not optimise directly (per cent unless stated).}
 \label{tab:m4views}
 \small
 \begin{tabular}{@{}l r r r r@{}}
@@ -330,7 +330,7 @@ reference (0.48\%) or the training poems (0.12\%) is as low as with sampling. Th
 
 \begin{table*}[t]
 \centering
-\caption{Diversity and copying (per cent), M4 test set.}
+\caption{Diversity and copying (per cent), hemistich-search test set.}
 \label{tab:m4quality}
 \small
 \begin{tabular}{@{}l r r r r r@{}}
@@ -355,7 +355,7 @@ one poem in three still contains a hemistich that nothing could fix within eight
 \label{sec:res-rhyme}
 
 \paragraph{Training.} Variant 2a trained for 4,328 steps over seven Colab sessions. The evaluation loss was lowest, 2.2955, at step 2,800,
-and that checkpoint is the one used for the final generation. (Losses of 2a and E3 are not comparable, because 2a has an extra prompt line.)
+and that checkpoint is the one used for the final generation. (Losses of 2a and the re-trained model are not comparable, because 2a has an extra prompt line.)
 The generation of all 3,481 test poems took 7,897 seconds.
 
 \paragraph{What is compared.} The report for the comparison of runs covers the 633 test prompts for which every run in
@@ -365,7 +365,7 @@ Table~\ref{tab:m5} and below are to be updated then.}
 
 \begin{table*}[t]
 \centering
-\caption{M5 on the 633 shared test prompts (1--3 bayts), letters mode, margin 1.5; per cent of poems with 95\% intervals.
+\caption{Rhyme-letter training on the 633 shared test prompts (1--3 bayts), letters mode, margin 1.5; per cent of poems with 95\% intervals.
 ``Rhyme letter followed'' is the share of poems whose raw\={\i} is the requested one. 2a is the checkpoint with the lowest evaluation loss (step 2,800);
 the two rows below it are earlier or repeated samples of the same training run.}
 \label{tab:m5}
@@ -375,8 +375,8 @@ the two rows below it are earlier or repeated samples of the same training run.}
 \toprule
 System & Strictly valid & Meter & Rhyme & Rhyme letter followed & Exact length & BiLSTM bayts \\
 \midrule
-E1 released adapter & 17.7 [14.7, 20.7] & 22.8 & 67.6 & 38.6 [35.0, 42.4] & 98.9 & 76.0 \\
-E3 our re-training & 16.0 [13.1, 18.6] & 19.3 & 68.1 & 34.6 [30.9, 38.3] & 99.7 & 73.8 \\
+Released adapter & 17.7 [14.7, 20.7] & 22.8 & 67.6 & 38.6 [35.0, 42.4] & 98.9 & 76.0 \\
+Our re-training & 16.0 [13.1, 18.6] & 19.3 & 68.1 & 34.6 [30.9, 38.3] & 99.7 & 73.8 \\
 \textbf{2a rhyme letter in prompt} & \textbf{18.8 [15.8, 21.8]} & \textbf{24.0} & \textbf{75.8 [72.5, 79.2]} & \textbf{83.1 [80.2, 86.1]} & 99.2 & 78.3 \\
 \midrule
 2a, step 2,000 (sample) & 15.8 [13.1, 18.6] & 20.2 & 72.2 & 83.2 & 99.8 & 73.0 \\
@@ -386,11 +386,11 @@ E3 our re-training & 16.0 [13.1, 18.6] & 19.3 & 68.1 & 34.6 [30.9, 38.3] & 99.7 
 \end{table*}
 
 \paragraph{The rhyme letter is followed.} With the line in the prompt, 83.1\% of poems end on the requested rhyme letter, against 34.6\%
-for E3 (+48.4 points [44.0, 52.9]). The model learned this early: the checkpoint at step 2,000 already follows it
+for the re-trained model (+48.4 points [44.0, 52.9]). The model learned this early: the checkpoint at step 2,000 already follows it
 (83.2\%). The rhyme check passes more often too (75.8\% against 68.1\%, $+$7.7 points [3.6, 12.3]).
 
 \paragraph{Overall validity moves only a little.} Strict validity rises from 16.0\% to 18.8\% ($+$2.8 points [$-$0.8, 6.6]); the
-interval includes zero, and McNemar's test (87 prompts only 2a gets right, 69 only E3, $p=0.17$) does not separate them. Meter
+interval includes zero, and McNemar's test (87 prompts only 2a gets right, 69 only the re-trained model, $p=0.17$) does not separate them. Meter
 improves a little more ($+$4.7 points [0.6, 8.8]) and the BiLSTM agrees ($+$4.5 points [1.0, 8.0]). The length stays almost exact, and diversity and copying do not change
 (distinct-2 96.4\% against 96.6\%; copied from the reference 1.1\% against 1.3\%). In binding mode the strictly valid share is 10.7\% against 10.4\%.
 
@@ -409,10 +409,10 @@ and we read only the rhyme-letter effect, which is 48 points, as clear. The deci
 \addplot[fill=gray!45,draw=none] coordinates {(Rhyme letter followed,38.6)(Rhyme check passes,67.6)(Strictly valid,17.7)};
 \addplot[fill=blue!40!black!60,draw=none] coordinates {(Rhyme letter followed,34.6)(Rhyme check passes,68.1)(Strictly valid,16.0)};
 \addplot[fill=teal,draw=none] coordinates {(Rhyme letter followed,83.1)(Rhyme check passes,75.8)(Strictly valid,18.8)};
-\legend{E1 released adapter,E3 re-training,2a rhyme letter in prompt}
+\legend{Released adapter,Our re-training,2a rhyme letter in prompt}
 \end{axis}
 \end{tikzpicture}
-\caption{M5 on the 633 shared prompts. The rhyme letter is followed far more often; strict validity changes little.}
+\caption{Rhyme-letter training on the 633 shared prompts. The rhyme letter is followed far more often; strict validity changes little.}
 \label{fig:m5}
 \end{figure*}
 

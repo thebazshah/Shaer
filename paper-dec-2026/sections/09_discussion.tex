@@ -11,9 +11,9 @@
 \toprule
  & Question & Finding \\
 \midrule
-RQ1 & Can Shaer be reproduced? & Scores re-compute exactly (E0) and the untuned model matches (E2); new poems from the released adapter (E1) and our re-training (E3) are about 15 points lower on Shaer's meter metric. \\
+RQ1 & Can Shaer be reproduced? & Scores re-compute exactly (released poems) and the untuned model matches; new poems from the released adapter and our re-training are about 15 points lower on Shaer's meter metric. \\
 RQ2 & Can the verifier be trusted? & It accepts 88\% of human hemistichs, rejects 72\% of damaged copies, flags every planted rhyme break, and says no to both controls. \\
-RQ3 & How valid are the poems? & Strictly valid: 9.0\% (E0), 5.2\% (E1), 5.3\% (E3), against 54.9\% for human poems. The classifier accepts 95\% of E0 bayts; the verifier 54\%. \\
+RQ3 & How valid are the poems? & Strictly valid: 9.0\% (released poems), 5.2\% (released adapter), 5.3\% (re-trained), against 54.9\% for human poems. The classifier accepts 95\% of released-poem bayts; the verifier 54\%. \\
 RQ4 & Does search beat best-of-$N$? & Yes: 67.3\% against 16.2\% (best-of-4) with half the generated tokens; about 30\% more GPU time. \\
 RQ5 & Does a rhyme letter help? & It is followed (83\% against 35\%) and the rhyme check rises by eight points; strict validity changes by $+$2.8 points, within noise. \\
 \bottomrule

@@ -28,5 +28,5 @@ The code lives in the \texttt{prosody-verifier} folder (version 1.7.3). Every st
 \texttt{prosody\_main.ipynb}: \texttt{m1\_*} (verifier), \texttt{m0\_*} (audit), \texttt{m3\_*} (validity), \texttt{m4\_*} (search), and
 \texttt{m5\_relabel}, \texttt{m5\_build}, \texttt{m5\_train}, \texttt{m5\_generate}, \texttt{m5\_import\_baselines}, \texttt{m5\_score},
 \texttt{m5\_report}, \texttt{m5\_export}. Settings: seed 42, $T=0.55$, top-$p=0.9$, repetition penalty 1.08, up to 768 new tokens,
-bootstrap 1,000 resamples. Each stage writes a markdown report and per-poem JSON records to Google Drive. The final M5 table is refreshed with
+bootstrap 1,000 resamples. Each stage writes a markdown report and per-poem JSON records to Google Drive. The final rhyme-letter table is refreshed with
 \texttt{pv.m5\_report(pvc, systems=["e1\_released","e3\_retrained","m5\_2a"])}. The automated tests are in \texttt{tests/}.
