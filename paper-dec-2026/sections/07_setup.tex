@@ -40,6 +40,10 @@ Bootstrap & 1,000 resamples of prompts, 95\% percentile intervals \\
 the single sample, best-of-2 and best-of-4 (drawn from one pool of four samples per prompt, so that they are nested)
 and for the search. The rhyme-letter comparison also uses all 3,481 test prompts, with one sample per prompt for each system.
 
+\paragraph{Judge run.} The judge (Section~\ref{sec:mjudge}) was run on the first 400 prompts of the seeded sample. Of the 1,200 poems, 1,195 were judged (4.08 million input
+tokens and 5.61 million output tokens, thinking included, at \$48.16, about \$0.12 per prompt). Five calls, for two prompts, were refused by the API when the project's monthly
+spending cap was reached; those two prompts are left out, so all judge numbers use 398 prompts. Judging all 3,481 prompts would cost about \$420.
+
 \paragraph{Cost.} A single sample takes about 2.3 GPU seconds per prompt (hemistich-search report). The final rhyme-letter run generated all 3,481 poems
 in 7,897 seconds (547,000 tokens). Search and best-of-$N$ costs are compared in Section~\ref{sec:res-search}.
 

@@ -5,9 +5,9 @@
 hemistichs (``metrical or not, which meter, which foot breaks''), and sign off the verdicts on a sample of Shaer poems. This
 would give real precision and recall and turn the 12\% rejection of human lines into a list of known cases.
 
-\paragraph{Measure quality.} Run the original judge script of the base paper on all systems and a blinded study with native readers of classical
-poetry on a seeded sample of prompts, rating overall quality, meaning, fluency and meter by ear. This is the missing half of RQ3 and RQ4: does the
-search or the rhyme line change how good the poems are?
+\paragraph{Measure quality with readers.} The language-model judge found that the search keeps content quality at the level of the released poems. A blinded study with native readers of classical
+poetry on a seeded sample of prompts, rating overall quality, meaning, fluency and meter by ear, would show whether the judge's scores agree with people and whether the near-floor scores hide differences. The same judge
+should also be run on the rhyme-letter model, on best-of-4, on more than 400 prompts (the whole test set would cost about \$420), with a second judge model and a repeated pass to measure the judge's own noise, and the judge's meter and rhyme scores should be compared poem by poem with the verifier's verdicts.
 
 \paragraph{Finish and extend the rhyme-letter training.} Repeat the training with several seeds to separate the small validity gain from noise. Then run
 clean-data training (train only on poems that pass the verifier, about 70\% of the corpus) and self-training (rounds in which the search writes new

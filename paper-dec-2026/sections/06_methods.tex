@@ -2,7 +2,7 @@
 \label{sec:methods}
 
 Figure~\ref{fig:pipeline} shows the study. Each step uses the outputs of the one before it. We name the steps by what they do: the headroom audit, the prosody verifier, strict re-scoring,
-hemistich search and rhyme-letter training. An expert gold set and a quality study are planned and not part of this paper
+hemistich search and rhyme-letter training. A language-model judge of poem quality (Section~\ref{sec:mjudge}) checks that the search does not buy validity with worse poetry. An expert gold set and a blinded reader study are planned and not part of this paper
 (Sections~\ref{sec:limits} and~\ref{sec:future}).
 
 \begin{figure*}[t]
@@ -154,6 +154,31 @@ asks for the raw\={\i} of the \emph{human poem} for that prompt, so we can measu
 is paired by prompt with the re-trained model, and with the released adapter. A decision rule fixed in advance allows the next variants
 (clean-data training and rounds of self-training) only if the rhyme-letter model beats the re-trained model on strict validity or rhyme with a 95\%
 interval above zero and does not lose on diversity or copying. We report the rule but do not run these variants.
+
+\subsection{A language-model judge for quality}
+\label{sec:mjudge}
+Strict validity says whether a poem obeys the rules, not whether it is good. To check that the search does not buy validity with worse
+poetry, a language model scored three kinds of poem written for the same prompts: the \emph{human} poem (the ceiling), the poem
+\emph{released} by the Shaer authors, and the poem chosen by the hemistich \emph{search} ($k=1$, $R=8$). The judge is Google's Gemini model
+\texttt{gemini-4-hydrogen}, used through its API at the medium thinking level, temperature 0, and an output limit of 16,384 tokens (which includes the thinking).
+
+\textbf{Sample.} The first 400 prompts of a seeded order of the 3,481 test prompts, stratified by meter and length bucket (1--3, 4--6, 7--10 and 11--20 bayts),
+so that any prefix keeps their shares. \textbf{One poem per call.} The judge sees one poem together with its request (the topic description,
+the requested meter and form, and the requested length) and returns 13 integer scores from 1 to 5. It is not told where the poem comes from, and the three
+poems of a prompt never share a call, so there is no order or contrast effect between poems. A poem is judged once.
+
+\textbf{Thirteen criteria.} Five come from the base paper's judge, with its strict prompt text in which a 5 is rare: description adherence,
+meaning, fluency, coherence and poeticness (we left out one sentence of the Poeticness prompt that tells the judge not to look at meter, rhyme or length,
+because here they are judged). Three judge the form, each on its own: meter, rhyme and length. Five are added: naturalness of wording, rhyme-word naturalness,
+diction and classical register, progression and non-redundancy, and overall quality. Each has its own scale text, and the judge is told to score each criterion independently.
+The 13 criteria are shown in a random order that is different for every poem, so that any leakage between neighbouring criteria is spread evenly.
+\textbf{Same treatment for every poem.} Vowel marks, tatweel, punctuation, digits and Latin letters are removed from all poems, a few Persian and Urdu
+letter shapes are mapped to Arabic, and each poem is shown one numbered bayt per line with the same separator.
+
+\textbf{Statistics.} Mean scores with 95\% bootstrap intervals over prompts (1,000 resamples); paired differences between two systems on the same prompts
+with bootstrap intervals and a paired sign-flip test, Holm-corrected~\cite{holm1979simple} over the 13 criteria; and win rates from the overall score, in which a tie counts half. A second
+analysis keeps only the prompts where all three poems have exactly the requested length, so that a difference in length cannot explain a difference in score.
+A language model is a weak reader of Arabic prosody, so we treat its meter and rhyme scores as secondary to the verifier's verdicts and rely on it for the content criteria.
 
 \subsection{Metrics and statistics}
 \label{sec:stats}

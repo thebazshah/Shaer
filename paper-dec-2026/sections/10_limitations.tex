@@ -15,9 +15,11 @@ mode is stricter, Table~\ref{tab:robust}).
 circularity with views it does not control (the BiLSTM, no-margin and binding-mode strict validity), but the BiLSTM is
 a weak independent judge for exactly the reasons this paper gives. Only an expert or reader evaluation can close the gap.
 
-\paragraph{3. No quality evaluation.} We did not run a language-model judge or blinded human readers (planned). The diversity, repetition
-and copying proxies give no sign that the search or the rhyme line hurt, but they cannot tell whether a poem is good. A poem can scan perfectly
-and say nothing, and a search that rejects many lines could in principle push the model towards safe, plain wording.
+\paragraph{3. Quality is judged by a language model, not by readers.} We ran one language-model judge (Gemini, one model, one pass, 398 prompts), and we did not run blinded human readers (planned). The judge has not been
+calibrated against people; the poems of both machine systems sit near the floor of its strict scale (98 to 99\% score 1 or 2 overall), so differences smaller than about 0.1 point cannot be seen;
+it is weak at scanning prosody, so its meter and rhyme scores are only a rough view next to the verifier; and it may recognise famous human poems. The human poems' high score on description adherence (4.60)
+may be partly because the topic descriptions were written from those poems (Section~\ref{sec:data}). The judged baseline is the released poems and not best-of-4, and the rhyme-letter model was not judged. The diversity, repetition
+and copying proxies add no sign of harm, but a poem can scan perfectly and say nothing. Two of the 400 sampled prompts could not be judged (a spending cap) and are left out.
 
 \paragraph{4. The reproduction gap is unexplained.} We do not know why new poems from the released adapter score 15 points lower
 on Shaer's meter metric than the released poems. Our three candidate causes (precision, engine, checkpoint) are untested, and the re-trained model may share the cause.

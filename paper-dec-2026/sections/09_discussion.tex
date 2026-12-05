@@ -13,7 +13,7 @@
 \midrule
 RQ1 & Can the verifier be trusted? & It accepts 88\% of human hemistichs, rejects 72\% of damaged copies, flags every planted rhyme break, and says no to both controls. \\
 RQ2 & How valid are the poems, and how much does the classifier overstate it? & Strictly valid: 9.0\% (released poems), 5.2\% (released adapter), 5.3\% (re-trained), against 54.9\% for human poems. The classifier accepts 95\% of released-poem bayts; the verifier 54\%. \\
-RQ3 & Does search beat best-of-$N$? & Yes: 67.3\% against 16.2\% (best-of-4) with half the generated tokens; about 30\% more GPU time. \\
+RQ3 & Does search beat best-of-$N$? & Yes: 67.3\% against 16.2\% (best-of-4) with half the generated tokens; about 30\% more GPU time. A language-model judge scores the search poems the same as the released poems overall (1.63 against 1.63 of 5), far below human poems (3.32). \\
 RQ4 & Does a rhyme letter in the prompt help? & It is followed (82\% against 36\%) and the rhyme check rises by six points; strict validity rises by only $+$1.2 points (5.3\% to 6.5\%), about the size of sampling noise. \\
 \bottomrule
 \end{tabularx}
@@ -42,6 +42,14 @@ more does not help: it lacks the \emph{skill} of keeping the rhythm for many lin
 works around its absence by rejecting bad lines. This suggests combining the two: the rhyme line to settle what the poem
 should end on, and the search to catch the meter errors that remain (Section~\ref{sec:future}).
 
+\subsection{What the language-model judge adds}
+The judge answers a question that the validity numbers cannot: does fixing the form cost the poem its quality? On these prompts it does not, but it also does not
+improve it. The search poems and the released poems are tied on overall quality, on fluency, coherence, poeticness and diction, and the search poems are slightly
+weaker on topic adherence and progression. What the search buys is form: more rhyme and meter, and the right length, with no visible loss of content quality.
+The size of what is missing is large. Both machine systems sit near the floor of a strict scale (98 to 99\% of their poems score 1 or 2 overall) while human poems average 3.3, so a poem can be strictly valid
+and still read as a poor poem. Validity is a necessary condition, and the judge shows how far it is from sufficient. The judge also confirms the earlier point
+about measurement from the other side: a language model does not separate the systems on meter anywhere near as well as the rule-based verifier does, which supports reporting both.
+
 \subsection{What this means for evaluating poetry models}
 First, a poetry model should report a strict, rule-based validity next to any classifier score, together with the human
 reference on the same prompts, since the human ceiling is itself only 55\%. Second, results should be broken down by length, because
@@ -50,6 +58,6 @@ generated tokens \emph{and} time, as the search shows that the two can differ by
 
 \subsection{What the results do not say}
 They do not say that the search poems are better \emph{poetry}. Strict validity is a necessary condition for a classical poem, not a
-sufficient one, and the search was not tested for meaning, beauty or fluency beyond diversity and copying proxies. They do not say that the
+sufficient one, and a language-model judge finds the search poems no better than the released poems in meaning, fluency or poeticness. That judge is one model with one pass, and it has not been compared with human readers. They do not say that the
 rhyme-letter prompt is weak in general; it was one training run and one sample per prompt. And they do not say that our
 verifier is the final word on Arabic prosody; Section~\ref{sec:limits} explains why.

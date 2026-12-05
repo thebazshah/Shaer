@@ -327,7 +327,51 @@ because nothing passed in eight rounds; only about one in twenty of these ends s
 
 \paragraph{Diversity and copying.} A search could make poems dull or copied. Table~\ref{tab:m4quality} shows that it does not on these measures: distinct-2 is the same (82.4\%), fewer
 hemistichs repeat inside a poem (0.8\% against 1.0\% for one sample), more rhyme words are different (98.6\% against 97.1\%), and copying from the human
-reference (0.48\%) or the training poems (0.12\%) is as low as with sampling. These are proxies; we did not run a judge or readers (Section~\ref{sec:limits}).
+reference (0.48\%) or the training poems (0.12\%) is as low as with sampling. These are proxies; the next paragraph asks a language-model judge.
+
+\begin{table*}[t]
+\centering
+\caption{Quality scored by a language-model judge (Gemini), 398 prompts, one poem and 13 criteria per call; mean score on a 1 to 5 scale. The last column is the paired difference
+between the search poems and the released Shaer poems on the same prompts, with its 95\% interval; $*$ marks a difference that is significant after Holm correction. The judge's prompt is strict, so a 5 is rare.}
+\label{tab:judge}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Criterion & Human poems & Released Shaer poems & Search poems & Search $-$ released [95\% interval] \\
+\midrule
+Description adherence & 4.60 & 3.20 & 3.00 & $-$0.20 [$-$0.29, $-$0.11] $*$ \\
+Meaning & 3.46 & 1.87 & 1.80 & $-$0.07 [$-$0.13, $-$0.01] \\
+Fluency & 3.73 & 1.95 & 1.97 & $+$0.03 [$-$0.03, $+$0.09] \\
+Coherence & 3.87 & 2.07 & 1.99 & $-$0.08 [$-$0.16, $+$0.00] \\
+Poeticness & 3.30 & 1.66 & 1.63 & $-$0.03 [$-$0.09, $+$0.03] \\
+Naturalness of wording & 3.65 & 1.78 & 1.71 & $-$0.07 [$-$0.14, $-$0.01] \\
+Rhyme-word naturalness & 4.13 & 1.95 & 1.87 & $-$0.08 [$-$0.16, $+$0.03] \\
+Diction and classical register & 3.88 & 2.44 & 2.44 & $-$0.01 [$-$0.08, $+$0.06] \\
+Progression and non-redundancy & 4.32 & 3.04 & 2.90 & $-$0.13 [$-$0.22, $-$0.04] $*$ \\
+\midrule
+Meter & 4.26 & 2.58 & 2.82 & $+$0.25 [$+$0.13, $+$0.36] $*$ \\
+Rhyme & 4.72 & 2.94 & 3.47 & $+$0.53 [$+$0.38, $+$0.67] $*$ \\
+Length & 5.00 & 4.77 & 5.00 & $+$0.23 [$+$0.17, $+$0.29] $*$ \\
+\midrule
+\textbf{Overall quality} & \textbf{3.32} & \textbf{1.63} & \textbf{1.63} & \textbf{$+$0.00 [$-$0.06, $+$0.07]} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Does the search keep the quality of the poems? A language-model judge.} Strict validity cannot tell whether a poem is good, so a language model scored the
+search poems, the released Shaer poems and the human poems on 13 criteria (Section~\ref{sec:mjudge}; Table~\ref{tab:judge}). The judged baseline is the released poems, a single sample per prompt, and not
+best-of-4. Four findings follow.
+\emph{First, human poems are far better than both machine systems.} On overall quality the human poems score 3.32 and both machine systems 1.63; the human poem beats both machine poems on the same prompt
+in 87\% of prompts, and the search poem beats the human poem in 4.3\% of prompts [2.9, 5.7] (the released poem in 5.4\% [3.9, 7.0]). Between 98\% and 99\% of machine poems receive an overall score of 1 or 2, so both
+systems sit near the floor of the strict scale. Across the criteria that are not about form, the search poems are 1.2 to 2.3 points below the human poems.
+\emph{Second, the search does not change the content quality.} The overall score is the same (1.63 against 1.63, paired difference $+$0.00 [$-$0.06, $+$0.07]); 59\% of prompts get the same overall score from both systems, and each system is ahead in
+about 20\%, which makes a win rate of 49.9\% for the search [46.7, 53.0]. Fluency, coherence, poeticness and diction show no significant difference. Two criteria are slightly lower for the search poems: description adherence ($-$0.20 [$-$0.29, $-$0.11]) and progression ($-$0.13 [$-$0.22, $-$0.04]).
+A search that must keep a hemistich valid may narrow the choice of words, which could cost some of the topic; we did not test this explanation. Meaning and naturalness of wording are lower by 0.07 and are not significant after Holm correction.
+\emph{Third, the form is better.} The search poems score higher on rhyme ($+$0.53 [$+$0.38, $+$0.67]) and meter ($+$0.25 [$+$0.13, $+$0.36]), and on length ($+$0.23), which only reflects the released poems that miss the requested length: on the 335 prompts where all three poems
+have exactly the requested length, the length difference is zero and every other conclusion above is the same. The judge sees the form far less clearly than the verifier. It gives a meter score of 4 or 5 to 21.9\% of the search poems and to 13.1\% of the released poems, while the verifier finds 67.3\% and 9.0\% strictly valid, and it gives only 4.26 to the human poems on meter. Prosody is therefore the verifier's job, and the judge is used here for the content.
+\emph{Fourth, the judge behaves consistently.} Its length score was right for all 1,194 poems (it counted the hemistichs correctly); the mean score does not depend on the position a criterion had in the prompt (2.93 to 3.03 over the 13 positions); and the criteria are not one score in disguise:
+the mean correlation between two criteria is 0.34 for machine poems, overall quality follows poeticness (0.75), naturalness (0.69) and meaning (0.67), but hardly rhyme (0.20) and not length (0.01), and meter and rhyme correlate at only 0.18.
+
 
 \begin{table*}[t]
 \centering
@@ -349,7 +393,7 @@ I2 search & 82.4 & 0.80 & 98.6 & 0.48 & 0.12 \\
 Yes, by a wide margin. At the pre-registered setting the hemistich search makes 67.3\% of poems strictly valid, against 16.2\%
 for best-of-4, using about half as many generated tokens, and the independent BiLSTM agrees that the lines are better.
 In running time it is about 30\% slower than best-of-4 in our implementation (and 2.6 times slower than best-of-2), and diversity and copying proxies are unchanged. About
-one poem in three still contains a hemistich that nothing could fix within eight tries.
+one poem in three still contains a hemistich that nothing could fix within eight tries. A language-model judge finds that this gain costs no quality: the search poems score the same overall as the released poems (1.63 against 1.63 of 5), better on rhyme and meter and slightly worse on topic adherence and progression, and both are far below human poems (3.32).
 \end{answer}
 
 \subsection{RQ4: Does a rhyme letter in the prompt help?}

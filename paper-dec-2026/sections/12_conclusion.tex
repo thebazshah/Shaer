@@ -7,10 +7,10 @@ only 54\% of the released bayts, and only 9.0\% of the released poems are correc
 Poems we generate ourselves are worse (5\%), and validity collapses with length.
 
 The same verifier can help. Used while a poem is written, one hemistich at a time, it raises strict validity from 16\% (best of four samples) to
-67\% with half the generated tokens, at about 30\% more running time in our implementation, with no sign of loss in diversity or copying. Used to
+67\% with half the generated tokens, at about 30\% more running time in our implementation, with no sign of loss in diversity or copying. A language-model judge scores the search poems the same as the released poems overall (1.63 against 1.63 of 5), better on rhyme and meter and slightly worse on topic adherence and progression, so the gain in validity costs no quality; but both stay far below human poems (3.32), so valid is not yet good. Used to
 shape training, as a rhyme letter in the prompt, it makes the model follow the rhyme (82\% against 36\%) but raises overall validity by little (5.3\% to 6.5\%), because
 meter is a skill the prompt cannot supply.
 
-The answers are strongest on measurement and on search, and weakest on quality and on the training variant, for which an expert gold set, a reader
-study and the full-set rhyme-letter comparison are still needed. The verifier, the records of every poem and verdict, and the code are available for others
+The answers are strongest on measurement and on search, and weakest on quality, which a language model judged but readers have not, and on the training variant, for which an expert gold set and a reader
+study are still needed. The verifier, the records of every poem and verdict, and the code are available for others
 to check, improve, and use as a baseline.

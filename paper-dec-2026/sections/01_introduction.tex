@@ -33,7 +33,7 @@ poems and reject systematically broken ones?
 \item[\RQ{2} Measurement.] How often are the generated poems \emph{strictly valid}, meaning correct in meter, rhyme and
 length at once, and how much does the classifier-based metric overstate this?
 \item[\RQ{3} Decoding.] If the verifier is used \emph{while the poem is being written}, does it produce more valid poems
-than simply sampling several complete poems and keeping the best one, when both use the same amount of generation?
+than simply sampling several complete poems and keeping the best one, when both use the same amount of generation? And does the quality of the poems, as scored by a language-model judge, stay the same?
 \item[\RQ{4} Training.] If the model is \emph{told the rhyme letter} in its prompt during training, does it
 follow the rhyme, and does the poem become more valid overall?
 \end{description}
@@ -45,7 +45,7 @@ explains each rejection (Section~\ref{sec:m1}).
 \item A \textbf{strict re-scoring} showing that strict validity is far below what the classifier suggests, and that it
 falls quickly as poems get longer (Section~\ref{sec:res-measure}).
 \item \textbf{Verifier-guided hemistich search}, compared with best-of-$N$ at matched generation, which multiplies the
-share of strictly valid poems by four and keeps diversity and copying unchanged (Section~\ref{sec:res-search}).
+share of strictly valid poems by four, keeps diversity and copying unchanged, and, in a language-model judge study, keeps the quality of the poems at the level of the released ones (Section~\ref{sec:res-search}).
 \item \textbf{Rhyme letter in the prompt}, a training change that makes the model follow the requested rhyme, with an
 honest account of what it does and does not fix (Section~\ref{sec:res-rhyme}).
 \item A \textbf{literature review of 55 closely related studies} taken from a systematic search, and an account of the
