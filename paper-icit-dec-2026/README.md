@@ -1,6 +1,6 @@
 # Paper for ICIT (December 2026)
 
-Shorter version of the research paper (IEEEtran journal format, A4). It needs **LuaLaTeX** (recommended) or XeLaTeX, BibTeX, and the fonts TeX Gyre Termes and Amiri; a full TeX Live (`texlive-full`) has everything.
+Shorter version of the research paper, formatted with the IEEE conference template (`\documentclass[conference]{IEEEtran}`, `IEEEtran.bst`, `cite` package; US Letter by default, add `a4paper` to the class options if the ICIT call asks for A4). It needs **LuaLaTeX** (recommended) or XeLaTeX, BibTeX, and the fonts TeX Gyre Termes and Amiri; a full TeX Live (`texlive-full`) has everything.
 
 ## Build
 

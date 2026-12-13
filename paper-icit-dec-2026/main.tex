@@ -3,7 +3,8 @@
 % Verifying the Verse -- research paper for ICIT (IEEEtran).
 % Build: latexmk main.tex   (latexmkrc selects LuaLaTeX and runs BibTeX and as many passes as needed; see README.md)
 % The preamble also works with XeLaTeX: latexmk -xelatex main.tex
-\documentclass[10pt,journal,a4paper]{IEEEtran}
+\documentclass[conference]{IEEEtran}
+% Paper size: IEEE conference template default is US Letter. If the ICIT call asks for A4, use [conference,a4paper].
 
 % ------------------------------------------------------------------ fonts, languages, page
 \usepackage{iftex}
@@ -18,22 +19,17 @@
   \babelprovide[import]{arabic}
   \babelfont[arabic]{rm}[Scale=1.05]{Amiri}
 \fi
-\usepackage{microtype}
 
 % ------------------------------------------------------------------ packages
 \usepackage{amsmath,amssymb}
-\usepackage{booktabs,multirow,array,tabularx,longtable}
+\usepackage{array,tabularx}
 \usepackage{graphicx}
 \usepackage{xcolor}
-\usepackage{enumitem}
-\setlist{nosep,leftmargin=1.4em,itemsep=2pt}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
-\usepackage[most]{tcolorbox}
-\usepackage[numbers,sort&compress]{natbib}
-\usepackage{cuted}
+\usepackage{cite}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
@@ -44,28 +40,25 @@
 \definecolor{muted}{HTML}{6B7280}
 \definecolor{human}{HTML}{4B5563}
 \newcommand{\ar}[1]{\foreignlanguage{arabic}{#1}}
-\newcommand{\pending}[1]{\textcolor{red}{\textbf{[#1]}}}
 \newcommand{\pp}{\,pp}
 \newcommand{\RQ}[1]{\textbf{RQ#1}}
-\newtcolorbox{plain}[1][In plain words]{enhanced,breakable,colback=teal!5,colframe=teal!70!black,
-  boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,title={#1},
-  before skip=8pt,after skip=8pt}
-\newtcolorbox{answer}[1][Answer]{enhanced,breakable,colback=gold!6,colframe=gold!80!black,
-  boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,title={#1},
-  before skip=8pt,after skip=8pt}
+% Unboxed run-in blocks (IEEE style has no coloured boxes)
+\newenvironment{plain}[1][In plain words]{\par\smallskip\noindent\textbf{#1.}\ }{\par\smallskip}
+\newenvironment{answer}[1][Answer]{\par\smallskip\noindent\textbf{#1.}\ }{\par\smallskip}
 
 \begin{document}
 
 \title{Using a Rule-Based Prosody Verifier to Measure and Improve Classical Arabic Poetry Generation}
-\author{%
-\begin{minipage}[t]{0.46\textwidth}\centering
-\IEEEauthorblockN{Muhammad Shahbaz}\\
-\IEEEauthorblockA{FAST-NUCES, Islamabad, Pakistan\\ i248029@isb.nu.edu.pk}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.46\textwidth}\centering
-\IEEEauthorblockN{Qurat Ul Ain}\\
-\IEEEauthorblockA{FAST-NUCES, Islamabad, Pakistan\\ quratul.ain@isb.nu.edu.pk}
-\end{minipage}}
+\author{\IEEEauthorblockN{1\textsuperscript{st} Muhammad Shahbaz}
+\IEEEauthorblockA{\textit{FAST-NUCES}\\
+Islamabad, Pakistan\\
+i248029@isb.nu.edu.pk}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Qurat Ul Ain}
+\IEEEauthorblockA{\textit{FAST-NUCES}\\
+Islamabad, Pakistan\\
+quratul.ain@isb.nu.edu.pk}
+}
 \maketitle
 
 \input{sections/00_abstract}
@@ -82,7 +75,7 @@
 \input{sections/11_future}
 \input{sections/12_conclusion}
 
-\bibliographystyle{IEEEtranN}
+\bibliographystyle{IEEEtran}
 \bibliography{references}
 
 % \appendix

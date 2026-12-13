@@ -1,7 +1,7 @@
 \section{Methodology}
 \label{sec:methods}
 
-Figure~\ref{fig:pipeline} shows the study. Each step uses the outputs of the one before it. We name the steps by what they do: the headroom audit, the prosody verifier, strict re-scoring,
+Fig.~\ref{fig:pipeline} shows the study. Each step uses the outputs of the one before it. We name the steps by what they do: the headroom audit, the prosody verifier, strict re-scoring,
 hemistich search and rhyme-letter training. A language-model judge of poem quality (Section~\ref{sec:mjudge}) checks that the search does not buy validity with worse poetry. An expert gold set and a blinded reader study are planned and not part of this paper
 (Sections~\ref{sec:limits} and~\ref{sec:future}).
 
@@ -116,15 +116,15 @@ length is correct by construction.
 
 \begin{figure}[t]
 \centering
-\begin{tcolorbox}[colback=gray!4,colframe=human,boxrule=0.4pt,left=6pt,right=6pt,top=4pt,bottom=4pt,width=\columnwidth]
+\hrule\medskip
 \small
 \textbf{Algorithm 1.} Hemistich search with $k$ candidates per round and at most $R$ rounds.\\[2pt]
 \textbf{Input:} prompt $x$, requested hemistichs $n$, meter $m$, form $f$, model $\pi$, verifier $V$.\\
 \textbf{Output:} a poem $P$ with exactly $n$ hemistichs.
-\begin{enumerate}[label=\arabic*.,nosep,leftmargin=1.6em]
+\begin{enumerate}
 \item $P \leftarrow$ empty list.
 \item For $j = 1,\dots,n$:
-  \begin{enumerate}[label=(\alph*),nosep,leftmargin=1.6em]
+  \begin{enumerate}
   \item For round $r = 1,\dots,R$: sample $k$ candidate hemistichs from $\pi(\cdot\mid x,P)$.
   \item For each candidate $c$: let $d$ be the number of \emph{new} defects that $V$ finds in $P\!\cdot\!c$ compared with $P$.
         If $d=0$, accept $c$ and go to the next $j$.
@@ -132,7 +132,7 @@ length is correct by construction.
   \end{enumerate}
 \item Return $P$.
 \end{enumerate}
-\end{tcolorbox}
+\medskip\hrule
 \caption{The hemistich search.}
 \label{alg:search}
 \end{figure}

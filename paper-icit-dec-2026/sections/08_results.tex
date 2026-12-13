@@ -15,17 +15,17 @@ and count adherence (Adh.), all as defined by Shaer.}
 \label{tab:repro}
 \small
 \begin{tabular}{@{}l r r r r@{}}
-\toprule
+\hline
 Run & Acc.\ (\%) & Conf. & Exact (\%) & Adh. \\
-\midrule
+\hline
 Shaer, paper & 95.17 & 0.9064 & 83.40 & 0.9792 \\
 Released poems & 95.17 & 0.9064 & 83.40 & 0.9792 \\
 Released adapter, our generation & 80.15 & 0.6613 & 82.07 & 0.9764 \\
 Our re-training & 78.63 & 0.6324 & 85.29 & 0.9833 \\
-\midrule
+\hline
 Yehia untuned, paper & 26.49 & 0.1494 & 44.47 & 0.7680 \\
 Untuned model, our generation & 26.86 & 0.1435 & 42.32 & 0.7549 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 
@@ -63,23 +63,23 @@ Table~\ref{tab:m1} summarises the validation of the verifier on 1,000 human poem
 \label{tab:m1}
 \small
 \begin{tabular}{@{}l r r@{}}
-\toprule
+\hline
 Measure & Eval split & Test split \\
-\midrule
+\hline
 Human hemistichs accepted in their labelled meter and form & 86.72\% & 87.94\% \\
 \quad \ldots in their labelled meter, any form & 90.34\% & 90.53\% \\
 Labelled meter is the best analysis & 84.61\% & 85.31\% \\
 Other meters that also accept a hemistich (mean) & 0.37 & 0.33 \\
 Human poems with every bayt accepted & 52.51\% & 52.53\% \\
 Human poems whose rhyme passes & 90.59\% & 92.57\% \\
-\midrule
+\hline
 Damaged copies rejected (all kinds) & 72.09\% & 71.49\% \\
 \quad one letter dropped & 24.97\% & 24.08\% \\
 \quad one word dropped & 75.32\% & 74.61\% \\
 \quad one word swapped for another & 80.62\% & 80.04\% \\
 \quad one word added & 99.62\% & 99.67\% \\
 Planted rhyme breaks flagged & 100\% & 100\% \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 
@@ -110,9 +110,9 @@ against the human column. The untuned model is not in the audit file (its column
 \label{tab:m0}
 \small
 \begin{tabular}{@{}l r r r r@{}}
-\toprule
+\hline
  & Human & Released & Adapter & Re-trained \\
-\midrule
+\hline
 Exact length & 100.0 & 83.4 & 82.1 & 85.3 \\
 Too long & 0.0 & 15.4 & 17.0 & 11.4 \\
 Odd final hemistich & 0.0 & 2.4 & 2.7 & 2.8 \\
@@ -121,7 +121,7 @@ Every bayt on target (BiLSTM) & 94.3 & 84.3 & 52.4 & 48.8 \\
 More than one meter across bayts (BiLSTM) & 3.9 & 15.5 & 45.3 & 48.7 \\
 One rhyme letter (heuristic) & 94.7 & 43.8 & 42.0 & 42.6 \\
 Strict form: length, meter, rhyme (heuristic) & 90.1 & 40.4 & 26.2 & 25.5 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 
@@ -137,21 +137,21 @@ verifier is strict and corpus poems contain irregularities; so the right compari
 \label{tab:m3}
 \small
 \begin{tabular}{@{}l r r r r r@{}}
-\toprule
+\hline
 System & Strictly valid & Meter & Rhyme & Exact length & Poems \\
-\midrule
+\hline
 Human reference & 54.9 [53.4, 56.5] & 57.1 & 93.1 & 100.0 & 3,481 \\
 Released poems & 9.0 [8.0, 10.0] & 15.5 & 38.2 & 83.4 & 3,481 \\
 Released adapter & 5.2 [4.4, 5.9] & 8.9 & 36.3 & 82.1 & 3,481 \\
 Our re-training & 5.3 [4.5, 6.0] & 8.9 & 37.5 & 85.3 & 3,481 \\
-\midrule
+\hline
 Control: wrong meter & 0.0 [0.0, 0.0] & 0.0 & 93.1 & 100.0 & 3,481 \\
 Control: mixed rhyme & 0.0 [0.0, 0.0] & 38.8 & 0.3 & 100.0 & 1,487 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 
-\paragraph{The classifier and the verifier disagree.} Figure~\ref{fig:bayts} compares, bayt by bayt, what the BiLSTM and
+\paragraph{The classifier and the verifier disagree.} Fig.~\ref{fig:bayts} compares, bayt by bayt, what the BiLSTM and
 the verifier accept. For the released poems the BiLSTM accepts 95.4\% of the bayts, almost the 97.3\% it accepts for human poems; the
 verifier accepts 53.8\% of the released bayts against 82.1\% of human bayts. In 25.8\% of the released bayts at least one hemistich has \emph{no
 reading at all} in the requested meter (5.2\% for human poems). Among the bayts the BiLSTM accepts, 24.3\% of the released
@@ -175,7 +175,7 @@ The classifier hardly separates the released poems from human poems; the verifie
 \label{fig:bayts}
 \end{figure}
 
-\paragraph{Validity falls with length.} A poem is strictly valid only if every bayt is. Figure~\ref{fig:length} shows
+\paragraph{Validity falls with length.} A poem is strictly valid only if every bayt is. Fig.~\ref{fig:length} shows
 that released poems of 1--3 bayts are strictly valid in 17.5\% of cases, but poems of 4--6, 7--10 and 11--20 bayts in 2.2\%, 0.6\% and 0\%.
 The re-trained model behaves the same (10.2\%, 1.6\%, 0\%, 0\%). Human poems also fall (70.5\% to 25.4\%), but much more slowly. Since only
 about 42\% of the re-trained model's bayts are on meter, the chance that all of ten bayts are is tiny.
@@ -214,14 +214,14 @@ right, the numbers fall to 5.1\% (released poems) and 3.2\% (re-trained model) w
 \label{tab:robust}
 \small
 \begin{tabular}{@{}l r r r r r@{}}
-\toprule
+\hline
 System & margin 1.0 & \textbf{margin 1.5} & margin 3.0 & no margin & binding mode \\
-\midrule
+\hline
 Human reference & 51.0 & \textbf{54.9} & 66.0 & 69.7 & 52.5 \\
 Released poems & 8.4 & \textbf{9.0} & 11.9 & 13.6 & 5.1 \\
 Released adapter & 4.9 & \textbf{5.2} & 6.9 & 8.9 & 3.1 \\
 Our re-training & 4.6 & \textbf{5.3} & 7.8 & 9.6 & 3.2 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 
@@ -236,7 +236,7 @@ this conclusion.
 \label{sec:res-search}
 
 \paragraph{Development sweep.} On the 400 evaluation prompts we compared best-of-$N$ ($N=1,2,4,8,16$) with five search settings
-(Figure~\ref{fig:budget}). Best-of-$N$ improves slowly with the budget: 5.5\% strictly valid with one sample, 16.0\% with four
+(Fig.~\ref{fig:budget}). Best-of-$N$ improves slowly with the budget: 5.5\% strictly valid with one sample, 16.0\% with four
 and 36.8\% with sixteen. The five search settings reach 41\% to 68\% strictly valid. At 318 tokens, the chosen setting ($k=1$, $R=8$, picked by the rule fixed before
 the test run) already reaches 66.5\%, far above best-of-16 at 2,457 tokens (36.8\%).
 
@@ -274,14 +274,14 @@ best-of-$N$ drawn from one pool of four samples, I2 the hemistich search ($k=1$,
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l r r r r r r r r@{}}
-\toprule
+\hline
 Condition & Gen.\ tokens & GPU s & Strictly valid & Meter & Rhyme & Exact length & Bayts on meter & BiLSTM bayts \\
-\midrule
+\hline
 I0 one sample & 162 & 2.3 & 5.6 [4.8, 6.4] & 9.1 & 36.9 & 81.5 & 43.5 & 81.8 \\
 I1 best-of-2 & 324 & 4.5 & 10.0 [9.0, 11.1] & 14.9 & 47.1 & 86.0 & 52.8 & 84.8 \\
 I1 best-of-4 & 646 & 9.1 & 16.2 [14.9, 17.4] & 21.8 & 56.9 & 88.5 & 61.3 & 87.4 \\
 \textbf{I2 search} & \textbf{325} & 11.9 & \textbf{67.3 [65.8, 68.8]} & 80.8 & 81.6 & 100.0 & 95.3 & 94.1 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 
@@ -306,18 +306,18 @@ in binding mode reached 50.5\% on that stricter measure, against 13.8\% for best
 \label{tab:m4views}
 \small
 \begin{tabular}{@{}l r r r r@{}}
-\toprule
+\hline
 Condition & BiLSTM conformity & BiLSTM base-meter acc. & Strictly valid, no margin & Strictly valid, binding \\
-\midrule
+\hline
 I0 one sample & 0.654 & 80.1 & 9.5 & 2.9 \\
 I1 best-of-4 & 0.737 & 84.6 & 22.1 & 8.2 \\
 I2 search & 0.860 & 91.8 & 74.0 & 19.3 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 
 \paragraph{Length.} The search is flat across length: 70.0\%, 63.5\%, 65.8\% and 66.2\% strictly valid for 1--3, 4--6, 7--10 and
-11--20 bayts, while best-of-4 falls from 30.2\% to 0.2\% (Figure~\ref{fig:length}). Fixing a poem line by line avoids the
+11--20 bayts, while best-of-4 falls from 30.2\% to 0.2\% (Fig.~\ref{fig:length}). Fixing a poem line by line avoids the
 compounding that makes whole-poem sampling fail.
 
 \paragraph{How the search behaves.} The first candidate of a hemistich passes 59.6\% of the time, and 93.5\% of hemistichs
@@ -336,9 +336,9 @@ between the search poems and the released Shaer poems on the same prompts, with 
 \label{tab:judge}
 \small
 \begin{tabular}{@{}l r r r r@{}}
-\toprule
+\hline
 Criterion & Human poems & Released Shaer poems & Search poems & Search $-$ released [95\% interval] \\
-\midrule
+\hline
 Description adherence & 4.60 & 3.20 & 3.00 & $-$0.20 [$-$0.29, $-$0.11] $*$ \\
 Meaning & 3.46 & 1.87 & 1.80 & $-$0.07 [$-$0.13, $-$0.01] \\
 Fluency & 3.73 & 1.95 & 1.97 & $+$0.03 [$-$0.03, $+$0.09] \\
@@ -348,13 +348,13 @@ Naturalness of wording & 3.65 & 1.78 & 1.71 & $-$0.07 [$-$0.14, $-$0.01] \\
 Rhyme-word naturalness & 4.13 & 1.95 & 1.87 & $-$0.08 [$-$0.16, $+$0.03] \\
 Diction and classical register & 3.88 & 2.44 & 2.44 & $-$0.01 [$-$0.08, $+$0.06] \\
 Progression and non-redundancy & 4.32 & 3.04 & 2.90 & $-$0.13 [$-$0.22, $-$0.04] $*$ \\
-\midrule
+\hline
 Meter & 4.26 & 2.58 & 2.82 & $+$0.25 [$+$0.13, $+$0.36] $*$ \\
 Rhyme & 4.72 & 2.94 & 3.47 & $+$0.53 [$+$0.38, $+$0.67] $*$ \\
 Length & 5.00 & 4.77 & 5.00 & $+$0.23 [$+$0.17, $+$0.29] $*$ \\
-\midrule
+\hline
 \textbf{Overall quality} & \textbf{3.32} & \textbf{1.63} & \textbf{1.63} & \textbf{$+$0.00 [$-$0.06, $+$0.07]} \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 
@@ -379,13 +379,13 @@ the mean correlation between two criteria is 0.34 for machine poems, overall qua
 \label{tab:m4quality}
 \small
 \begin{tabular}{@{}l r r r r r@{}}
-\toprule
+\hline
 Condition & distinct-2 & Repeated hemistichs & Different rhyme words & Copied from reference & Copied from training \\
-\midrule
+\hline
 I0 one sample & 82.6 & 1.03 & 97.1 & 0.42 & 0.12 \\
 I1 best-of-4 & 82.4 & 0.79 & 97.8 & 0.46 & 0.12 \\
 I2 search & 82.4 & 0.80 & 98.6 & 0.48 & 0.12 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 
@@ -414,13 +414,13 @@ number below is on the full test set (Table~\ref{tab:m5}). The baseline is the r
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l r r r r r r@{}}
-\toprule
+\hline
 System & Strictly valid & Meter & Rhyme & Rhyme letter followed & Exact length & BiLSTM bayts \\
-\midrule
+\hline
 Released adapter & 5.2 [4.4, 5.9] & 8.9 & 36.3 [34.8, 37.8] & 37.2 [35.5, 38.8] & 82.1 & 82.1 \\
 Our re-training & 5.3 [4.5, 6.0] & 8.9 & 37.5 [35.9, 39.0] & 35.9 [34.3, 37.5] & 85.3 & 79.6 \\
 \textbf{Rhyme-letter model} & \textbf{6.5 [5.7, 7.3]} & \textbf{10.3} & \textbf{43.1 [41.4, 44.8]} & \textbf{81.6 [80.4, 83.0]} & 87.0 & 81.6 \\
-\bottomrule
+\hline
 \end{tabular}
 \end{table*}
 

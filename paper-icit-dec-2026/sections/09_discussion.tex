@@ -8,14 +8,14 @@
 \label{tab:answers}
 \small
 \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{3.7cm} >{\raggedright\arraybackslash}X@{}}
-\toprule
+\hline
  & Question & Finding \\
-\midrule
+\hline
 RQ1 & Can the verifier be trusted? & It accepts 88\% of human hemistichs, rejects 72\% of damaged copies, flags every planted rhyme break, and says no to both controls. \\
 RQ2 & How valid are the poems, and how much does the classifier overstate it? & Strictly valid: 9.0\% (released poems), 5.2\% (released adapter), 5.3\% (re-trained), against 54.9\% for human poems. The classifier accepts 95\% of released-poem bayts; the verifier 54\%. \\
 RQ3 & Does search beat best-of-$N$? & Yes: 67.3\% against 16.2\% (best-of-4) with half the generated tokens; about 30\% more GPU time. A language-model judge scores the search poems the same as the released poems overall (1.63 against 1.63 of 5), far below human poems (3.32). \\
 RQ4 & Does a rhyme letter in the prompt help? & It is followed (82\% against 36\%) and the rhyme check rises by six points; strict validity rises by only $+$1.2 points (5.3\% to 6.5\%), about the size of sampling noise. \\
-\bottomrule
+\hline
 \end{tabularx}
 \end{table*}
 

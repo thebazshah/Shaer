@@ -14,12 +14,12 @@ A \textbf{classifier} answers ``which meter is closest?'' A \textbf{verifier} an
 
 \subsection{Research questions}
 We study four questions, in the order in which each depends on the one before.
-\begin{description}[style=nextline,leftmargin=1.2em]
-\item[\RQ{1} Trust in the verifier.] Can a rule-based verifier of Arabic prosody be trusted? Does it accept human poems and reject systematically broken ones?
-\item[\RQ{2} Measurement.] How often are the generated poems \emph{strictly valid}, meaning correct in meter, rhyme and length at once, and how much does the classifier-based metric overstate this?
-\item[\RQ{3} Decoding.] If the verifier is used \emph{while the poem is being written}, does it produce more valid poems than simply sampling several complete poems and keeping the best one, when both use the same amount of generation? And does the quality of the poems, as scored by a language-model judge, stay the same?
-\item[\RQ{4} Training.] If the model is \emph{told the rhyme letter} in its prompt during training, does it follow the rhyme, and does the poem become more valid overall?
-\end{description}
+\begin{itemize}
+\item \textbf{\RQ{1} Trust in the verifier.} Can a rule-based verifier of Arabic prosody be trusted? Does it accept human poems and reject systematically broken ones?
+\item \textbf{\RQ{2} Measurement.} How often are the generated poems \emph{strictly valid}, meaning correct in meter, rhyme and length at once, and how much does the classifier-based metric overstate this?
+\item \textbf{\RQ{3} Decoding.} If the verifier is used \emph{while the poem is being written}, does it produce more valid poems than simply sampling several complete poems and keeping the best one, when both use the same amount of generation? And does the quality of the poems, as scored by a language-model judge, stay the same?
+\item \textbf{\RQ{4} Training.} If the model is \emph{told the rhyme letter} in its prompt during training, does it follow the rhyme, and does the poem become more valid overall?
+\end{itemize}
 
 \subsection{Contributions}
 \begin{enumerate}

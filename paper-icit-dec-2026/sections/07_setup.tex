@@ -15,9 +15,9 @@ settings were fixed on the evaluation split before the test split was scored.
 \label{tab:settings}
 \small
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} X@{}}
-\toprule
+\hline
 Setting & Value \\
-\midrule
+\hline
 Base model & Yehia-7B-preview~\cite{yehia2025}, 4-bit NF4, bf16 compute \\
 LoRA & rank 64, $\alpha=128$, dropout 0.05, rank-stabilised scaling \\
 Optimisation (re-trained model) & learning rate $8\times10^{-5}$, 2 epochs, 4,236 steps, effective batch 16, packed sequences \\
@@ -25,13 +25,13 @@ Optimisation (rhyme-letter model) & the same recipe; 4,328 steps (34,631 packed 
 Loss & completion-only (poem tokens) \\
 Checkpoint & lowest evaluation loss (re-trained model: step 2,400; rhyme-letter model: step 2,800) \\
 Decoding & temperature 0.55, top-$p$ 0.9, top-$k$ off, repetition penalty 1.08, at most 768 new tokens, seed 42 \\
-\midrule
+\hline
 Verifier & margin $\delta=1.5$, cost cap $C_{\max}=6.0$; letters mode (binding mode as a second view) \\
 Pronunciation prior & counted on the training split only \\
 Search & one sample per candidate ($k=1$), at most 8 rounds ($R=8$), at most 64 new tokens per hemistich \\
-\midrule
+\hline
 Bootstrap & 1,000 resamples of prompts, 95\% percentile intervals \\
-\bottomrule
+\hline
 \end{tabularx}
 \end{table*}
 
