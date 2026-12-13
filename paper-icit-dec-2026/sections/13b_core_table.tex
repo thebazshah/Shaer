@@ -1,0 +1,63 @@
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}r >{\raggedright\arraybackslash}p{2.3cm} c >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{7.6cm}@{}}
+\caption{The 55 core studies of the systematic review, with the screener's one-sentence summary (based on the title and abstract).}\label{tab:core}\\
+\toprule \# & Study & Year & Group & What it does \\ \midrule \endfirsthead
+\toprule \# & Study & Year & Group & What it does \\ \midrule \endhead
+\bottomrule \endlastfoot
+1 & \cite{yu2024charpoet} & 2024 & Controlled generation & CharPoet: token-free (character-level) LLM for Chinese classical poetry generation with precise format (length) and content control. \\
+2 & \cite{chudoba2024gptczechpoet} & 2024 & Controlled generation & GPT Czech Poet: fine-tuned LLM generating Czech strophes guided by explicit rhyme-scheme and metre parameters; tokenization matters. \\
+3 & \cite{elzohbi2024let} & 2024 & Controlled generation & Trains a byte-based transformer (ByT5) to generate poetry words fitting specified beat/stress patterns for beat-aligned verse. \\
+4 & \cite{sousa2024propoe} & 2024 & Controlled generation & PROPOE 2: generates Portuguese poems from metered sentences extracted from Brazilian literary prose with multiple rhythmic assembly criteria. \\
+5 & \cite{chen2024scansion} & 2024 & Controlled generation & Mandarin lyrics generation with mBART from scansion (tonal contour) intermediate representation matched to melody. \\
+6 & \cite{agirrezabal2024zero} & 2024 & Controlled generation & Quantitative analysis of zero-shot metrical poetry generation with open language models (no abstract available). \\
+7 & \cite{distler2025converting} & 2025 & Controlled generation & Neural conversion of Russian prose into poetry studying impact of rhyme and stress (meter) markup (no abstract available). \\
+8 & \cite{rosa2025edupo} & 2025 & Controlled generation & EduPo: reviews and builds tools for automated analysis (meter, rhyme) and generation of Czech poetry with preliminary evaluation. \\
+9 & \cite{amina2025bangla} & 2025 & Controlled generation & Structure-aware Bangla poetry generation with Bangla LLMs using control tokens for matra metre, rhyme and line structure. \\
+10 & \cite{koziev2025generation} & 2025 & Controlled generation & Generates Russian syllabo-tonic poetry in various genres and styles with character-level tokenized language models. \\
+11 & \cite{zhao2025xunziyayun} & 2025 & Controlled generation & Trains LLM for Tang poetry using GRPO rewards plus RAG to enforce tonal pattern, rhyme, parallelism and word-count rules. \\
+12 & \cite{du2025neural} & 2025 & Controlled generation & Transformer poetry NMT with rhythm attention (stress, rhyme, meter) and dual-objective optimisation balancing semantics and rhythm. \\
+13 & \cite{qu2025poetone} & 2025 & Controlled generation & PoeTone: LLM constrained generation of Chinese Songci under Cipai structural, tonal and rhyme templates with formal-conformity evaluation. \\
+14 & \cite{agirrezabal2025refining} & 2025 & Controlled generation & Refines metrical constraints in LLM-generated poetry using iterative feedback (ICCC). No abstract available. \\
+15 & \cite{elzohbi2025tahdib} & 2025 & Controlled generation & Tah\d{d}\={\i}b: rhythm-aware phrase insertion for Classical Arabic poetry with ByT5 and rule-based grapheme-to-beat meter extraction. \\
+16 & \cite{jagadeeshan2026chandomitra} & 2026 & Controlled generation & Chandomitra: LLM-based generation of metrically structured (chandas) Sanskrit poetry from English inputs. \\
+17 & \cite{zhang2026controllable} & 2026 & Controlled generation & Controllable Chinese ancient-poetry generation framework with dynamic prosody checking, KG semantics and RL optimization. \\
+18 & \cite{li2026psi} & 2026 & Controlled generation & Progressive structural internalization training so LLMs satisfy format, phonetic and rhyme constraints in poetry and lyrics generation. \\
+19 & \cite{jagadeeshan2026pingala} & 2026 & Controlled generation & PINGALA: prosody-aware decoding for Sanskrit poetry generation enforcing syllable-weight meter patterns with grouped-line segmentation. \\
+20 & \cite{chen2026research} & 2026 & Controlled generation & Hybrid system integrating Qwen LLM with Amowoa optimization to jointly satisfy metrical constraints, coherence and emotion in classical Chinese poetry. \\
+21 & \cite{abbas2026shaer} & 2026 & Controlled generation & Shaer: controllable Classical Arabic poetry generation jointly conditioned on descriptions, meter subforms and target hemistich counts. \\
+22 & \cite{suwannik2026single} & 2026 & Controlled generation & Thai klon pad verse generator using WangchanBERTa canvas with hard masks enforcing rhyme, tone and syllable count. \\
+23 & \cite{alonazi2024meter} & 2024 & Prosody analysis & Arabic poem meter (Arud) classification using deep learning optimized with Harris Hawks Optimization. \\
+24 & \cite{alshathry2024leveraging} & 2024 & Prosody analysis & Hybrid adaptive sine cosine algorithm with deep learning for automatic Arabic poem meter (bahr) detection. \\
+25 & \cite{mutawa2025comparative} & 2025 & Prosody analysis & Evaluates pretrained transformer models (Arabic BERTs etc.) vs deep learning baselines for Arabic poetry meter (arud) classification. \\
+26 & \cite{shubro2025classification} & 2025 & Prosody analysis & Rule-based automatic detection/classification of classical Bangla chandas (poetic metres) in Bangla poetry. \\
+27 & \cite{naaz2025commonality} & 2025 & Prosody analysis & RISS rhythm identification with pronunciation for Hindi doha metrical compositions; stylometry of poets. \\
+28 & \cite{pavan2025computational} & 2025 & Prosody analysis & Algorithms for Telugu Chandassu metrical pattern recognition with 4,651 annotated padyams dataset. \\
+29 & \cite{alqudsi2025detecting} & 2025 & Prosody analysis & RNN-based deep learning classification of Arabic poetry meters, testing parameters and architectures. \\
+30 & \cite{mutawa2025arabicmeter} & 2025 & Prosody analysis & Character-level deep learning model determining the 16 meters of classical Arabic poetry on large dataset. \\
+31 & \cite{elnoweri2025mathematical} & 2025 & Prosody analysis & Group-theoretic and information-theoretic formalisation of Al-Khalil's Arabic prosody (taf'ilat), focusing on the Tawil meter. \\
+32 & \cite{shahrestani2025persianprosody} & 2025 & Prosody analysis & Prosody (meter) recognition in Persian poetry (Speech Communication). No abstract available. \\
+33 & \cite{wang2025transscan} & 2025 & Prosody analysis & TransScan: Transformer-based scansion of Latin dactylic hexameter and elegiac couplets trained on 50,000 labelled verses. \\
+34 & \cite{zaman2025upmvm} & 2025 & Prosody analysis & UPMVM: rule-based architecture verifying meter (bahr) and rhyme schemes in Urdu poetry. \\
+35 & \cite{alonazi2025diwan} & 2025 & Prosody analysis & Diwan: largest annotated Arabic poetry corpus (meters, themes, metadata) for NLP and LLM work on Arabic poetry. \\
+36 & \cite{alabdulsalam2026mini} & 2026 & Prosody analysis & Mini-review of computational approaches to Arabic poetry meter (arud) classification. \\
+37 & \cite{alabdulsalam2026rule} & 2026 & Prosody analysis & Rule-based Arabic poem meter classification by pairwise alignment matching against meter patterns (96\% on four meters). \\
+38 & \cite{rezaei2026chaame} & 2026 & Prosody analysis & Chaame: 20k-couplet labelled dataset and algorithms for qafiya (rhyme) and radif detection in classical Persian poetry. \\
+39 & \cite{horvath2026detecting} & 2026 & Prosody analysis & Algorithms and web tools for detecting rhyme and meter (incl. quantitative verse) in Hungarian poetry (no abstract available). \\
+40 & \cite{shastry2026machine} & 2026 & Prosody analysis & Two-step machine learning system identifying laghu (light) and guru (heavy) syllables for Sanskrit verse prosody (chandas). \\
+41 & \cite{kranti2026metricalargs} & 2026 & Prosody analysis & MetricalARGS: first taxonomy of poetry NLP tasks probing LLM reasoning and generation under classical metrical (syllable/phoneme) constraints in Indian languages. \\
+42 & \cite{alharthi2026arabicpoetryslr} & 2026 & Prosody analysis & First systematic review of NLP methods for Arabic poetry analysis (e.g. meter, classification) and generation. \\
+43 & \cite{alshaibani2026poem} & 2026 & Prosody analysis & Meter (Aroud bahr) identification of spoken Arabic poetry from audio with scarce labelled data using high-resource systems. \\
+44 & \cite{alkhalaileh2026structural} & 2026 & Prosody analysis & Systematic review (2020-2025) of deep learning for Arabic poetry: structural mastery versus symbolic/cultural limits. \\
+45 & \cite{alqudsi2026geometry} & 2026 & Prosody analysis & Energy-based model for Arabic poetry sub-meter detection via geometric optimization over rhythmic skeletons of undiacritized verses. \\
+46 & \cite{ullah2024pashto} & 2024 & Generation (neural) & Pashto poetry generation by fine-tuning LaMini-Cerebras-590M and bloomz-560m on a new Pashto poetry corpus. \\
+47 & \cite{tabassam2025upon} & 2024 & Generation (neural) & UPON: deep-learning Urdu poetry generation considering rhyme and meter, with evaluation. \\
+48 & \cite{sadallah2026instructpoet} & 2026 & Generation (neural) & Instruction-guided LLM poetry generation in Modern Standard Arabic and dialects; dataset and evaluation of Arabic poem creation. \\
+49 & \cite{qarah2024arapoembert} & 2024 & Language models & AraPoemBERT: Arabic language model pretrained exclusively on Arabic poetry and evaluated on poetry analysis tasks (e.g. meter, poet, sentiment). \\
+50 & \cite{chen2024polishing} & 2024 & Refinement & Polishing model that iteratively refines machine-generated ancient Chinese poems for regularity, rhythm and quality. \\
+51 & \cite{yu2025iterative} & 2025 & Refinement & Iterative refinement for classical Chinese poetry: BERT-BiLSTM-CRF detects mismatched words, then knowledge-graph and sentiment-guided regeneration for metrical norms. \\
+52 & \cite{han2026jiuge} & 2026 & Refinement & Jiuge-Tuiqiao: interactive human-AI system for iterative refinement of classical Chinese poetry wording, imagery and prosody. \\
+53 & \cite{barbosa2025cordelsextilha} & 2025 & Benchmarks & CordelSextilha.BR benchmark for Brazilian cordel sextilha generation with rule-based rhythm and rhyme metrics validated by experts. \\
+54 & \cite{zhao2026cciv} & 2026 & Benchmarks & CCiV benchmark evaluating structure, rhythm (tonal pattern) and quality of LLM-generated Chinese Ci poetry across cipai variants. \\
+55 & \cite{ghunaim2026arabic} & 2026 & Detection & Detects AI-generated Arabic poems using lexical/sub-word reusability and prosodic (meter) features of synthetic verse. \\
+\end{longtable}
+\endgroup
