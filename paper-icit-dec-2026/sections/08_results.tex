@@ -105,76 +105,56 @@ from hemistich search (Section~\ref{sec:res-search}). The search stays near 66\%
 
 \subsection{RQ3: Does verifier-guided search beat best-of-\texorpdfstring{$N$}{N}?}
 \label{sec:res-search}
-On the 3,481 test prompts the hemistich search makes \textbf{67.3\%} of the poems strictly valid with 325 generated tokens per prompt. Best-of-4 uses twice the tokens (646) and reaches 16.2\%, and a single sample 5.6\%. Matched on compute, the search gains 51.2 points over best-of-4 [49.3, 53.0]. Every search poem has exactly the requested length, and the independent BiLSTM agrees that the lines are better (94.1\% of bayts on target against 87.4\% for best-of-4). The development sweep (Fig.~\ref{fig:budget}) shows the same: best-of-$N$ improves slowly with the budget (36.8\% with 16 samples), and the search is above it at every budget. The search is not cheaper in time, because the model must re-read the poem after each rejected hemistich: it takes 11.9 GPU seconds per prompt against 9.1 for best-of-4. It is also flat across length (63.5\% to 70.0\%, Fig.~\ref{fig:length}), because fixing a poem line by line avoids the compounding that makes whole-poem sampling fail. About one poem in three still contains a hemistich that nothing could fix within eight tries, which sets the ceiling near 66\%. Diversity and copying are the same as with sampling.
+On the 3,481 test prompts the hemistich search makes \textbf{67.3\%} of the poems strictly valid with 325 generated tokens per prompt. Best-of-4 uses twice the tokens (646) and reaches 16.2\%, and a single sample 5.6\%. Matched on compute, the search gains 51.2 points over best-of-4 [49.3, 53.0]. Every search poem has exactly the requested length, and the independent BiLSTM agrees that the lines are better (94.1\% of bayts on target against 87.4\% for best-of-4). The search is not cheaper in time, because the model must re-read the poem after each rejected hemistich: it takes 11.9 GPU seconds per prompt against 9.1 for best-of-4. It is also flat across length (63.5\% to 70.0\%, Fig.~\ref{fig:length}), because fixing a poem line by line avoids the compounding that makes whole-poem sampling fail. About one poem in three still contains a hemistich that nothing could fix within eight tries, which sets the ceiling near 66\%. Diversity and copying are the same as with sampling.
 
-\begin{figure}[t]
+Strict validity does not tell whether a poem is good, so a language model judged the search poems, the released Shaer poems and the human poems on 13 criteria (Table~\ref{tab:judge}). Human poems are far better than both machine systems (overall 3.32 against 1.63 for both), and both machine systems sit near the floor of the strict scale. The search does not change content quality: the overall score is the same, and fluency, coherence, poeticness and diction are almost the same. It scores higher on rhyme (3.47 against 2.94), meter (2.82 against 2.58) and length, and slightly lower on description adherence (3.00 against 3.20) and progression (2.90 against 3.04). The judge sees form far less clearly than the verifier, so we rely on it for content only.
+
+\begin{table}[t]
 \centering
-\begin{tikzpicture}
-\begin{axis}[width=0.85\columnwidth,height=6.2cm,xmode=log,xlabel={generated tokens per prompt (log scale)},ylabel={strictly valid poems (\%)},
-  ymin=0,ymax=80,xmin=120,xmax=3000,legend style={at={(0.5,-0.3)},anchor=north,legend columns=1,draw=none,font=\footnotesize},thick,mark size=2.4pt]
-\addplot[color=gold,mark=square*] coordinates {(157,5.5)(308,11.0)(614,16.0)(1225,25.5)(2457,36.8)};
-\addplot[only marks,color=teal,mark=*,mark size=3pt] coordinates {(271,45.0)(318,66.5)(586,41.2)(656,68.0)(1196,68.2)};
-\node[font=\scriptsize,anchor=south west,color=teal!70!black] at (axis cs:330,66.5) {$k{=}1,R{=}8$ (chosen)};
-\node[font=\scriptsize,anchor=north,color=teal!70!black] at (axis cs:271,43) {$k{=}1,R{=}4$};
-\node[font=\scriptsize,anchor=north,color=teal!70!black] at (axis cs:586,39) {$k{=}4,R{=}1$};
-\node[font=\scriptsize,anchor=north west,color=teal!70!black] at (axis cs:690,66) {$k{=}4,R{=}2$};
-\node[font=\scriptsize,anchor=north,color=teal!70!black] at (axis cs:1196,66) {$k{=}8,R{=}1$};
-\legend{Best-of-N (N = 1 to 16),Hemistich search}
-\end{axis}
-\end{tikzpicture}
-\caption{Development sweep (400 prompts): strict validity against the generated tokens per prompt. Rejected candidates are
-counted. Search is above best-of-$N$ at every budget.}
-\label{fig:budget}
-\end{figure}
-
-Strict validity does not tell whether a poem is good, so a language model judged the search poems, the released Shaer poems and the human poems on 13 criteria (Table~\ref{tab:judge}). Human poems are far better than both machine systems (overall 3.32 against 1.63 for both), and both machine systems sit near the floor of the strict scale. The search does not change content quality: the overall score is the same, and fluency, coherence, poeticness and diction show no significant difference. It scores higher on rhyme ($+$0.53), meter ($+$0.25) and length, and slightly lower on description adherence ($-$0.20) and progression ($-$0.13). The judge sees form far less clearly than the verifier, so we rely on it for content only.
-
-\begin{table*}[t]
-\centering
-\caption{Quality scored by a language-model judge (Gemini), 398 prompts, one poem and 13 criteria per call; mean score on a 1 to 5 scale. The last column is the paired difference
-between the search poems and the released Shaer poems on the same prompts, with its 95\% interval; $*$ marks a difference that is significant after Holm correction. The judge's prompt is strict, so a 5 is rare.}
+\caption{Quality scored by a language-model judge (Gemini), 398 prompts, one poem and 13 criteria per call; mean score on a 1 to 5 scale. The judge's prompt is strict, so a 5 is rare.}
 \label{tab:judge}
 \small
-\begin{tabular}{@{}l r r r r@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r r@{}}
 \hline
-Criterion & Human poems & Released Shaer poems & Search poems & Search $-$ released [95\% interval] \\
+Criterion & Human poems & Released Shaer poems & Search poems \\
 \hline
-Description adherence & 4.60 & 3.20 & 3.00 & $-$0.20 [$-$0.29, $-$0.11] $*$ \\
-Meaning & 3.46 & 1.87 & 1.80 & $-$0.07 [$-$0.13, $-$0.01] \\
-Fluency & 3.73 & 1.95 & 1.97 & $+$0.03 [$-$0.03, $+$0.09] \\
-Coherence & 3.87 & 2.07 & 1.99 & $-$0.08 [$-$0.16, $+$0.00] \\
-Poeticness & 3.30 & 1.66 & 1.63 & $-$0.03 [$-$0.09, $+$0.03] \\
-Naturalness of wording & 3.65 & 1.78 & 1.71 & $-$0.07 [$-$0.14, $-$0.01] \\
-Rhyme-word naturalness & 4.13 & 1.95 & 1.87 & $-$0.08 [$-$0.16, $+$0.03] \\
-Diction and classical register & 3.88 & 2.44 & 2.44 & $-$0.01 [$-$0.08, $+$0.06] \\
-Progression and non-redundancy & 4.32 & 3.04 & 2.90 & $-$0.13 [$-$0.22, $-$0.04] $*$ \\
+Description adherence & 4.60 & 3.20 & 3.00 \\
+Meaning & 3.46 & 1.87 & 1.80 \\
+Fluency & 3.73 & 1.95 & 1.97 \\
+Coherence & 3.87 & 2.07 & 1.99 \\
+Poeticness & 3.30 & 1.66 & 1.63 \\
+Naturalness of wording & 3.65 & 1.78 & 1.71 \\
+Rhyme-word naturalness & 4.13 & 1.95 & 1.87 \\
+Diction and classical register & 3.88 & 2.44 & 2.44 \\
+Progression and non-redundancy & 4.32 & 3.04 & 2.90 \\
 \hline
-Meter & 4.26 & 2.58 & 2.82 & $+$0.25 [$+$0.13, $+$0.36] $*$ \\
-Rhyme & 4.72 & 2.94 & 3.47 & $+$0.53 [$+$0.38, $+$0.67] $*$ \\
-Length & 5.00 & 4.77 & 5.00 & $+$0.23 [$+$0.17, $+$0.29] $*$ \\
+Meter & 4.26 & 2.58 & 2.82 \\
+Rhyme & 4.72 & 2.94 & 3.47 \\
+Length & 5.00 & 4.77 & 5.00 \\
 \hline
-\textbf{Overall quality} & \textbf{3.32} & \textbf{1.63} & \textbf{1.63} & \textbf{$+$0.00 [$-$0.06, $+$0.07]} \\
+\textbf{Overall quality} & \textbf{3.32} & \textbf{1.63} & \textbf{1.63} \\
 \hline
 \end{tabular}
-\end{table*}
+\end{table}
 
 \subsection{RQ4: Does a rhyme letter in the prompt help?}
 \label{sec:res-rhyme}
 Fig.~\ref{fig:m5} compares the rhyme-letter model with the baselines on all 3,481 test prompts. With the rhyme letter in the prompt, 81.6\% of poems end on the requested letter, against 35.9\% for the re-trained model ($+$45.7 points [43.9, 47.7]), and the rhyme check passes more often (43.1\% against 37.5\%). Overall validity moves only a little: strict validity rises from 5.3\% to 6.5\% ($+$1.2 points [0.2, 2.3]). Two samples of the same weights differ by one to two points, so this gain should be read as small. Meter is the part the rhyme line cannot fix.
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[ybar,width=0.6\textwidth,height=5.6cm,bar width=11pt,ymin=0,ymax=100,
-  symbolic x coords={Rhyme letter followed,Rhyme check passes,Strictly valid},xtick=data,ylabel={poems (\%)},
-  legend style={at={(0.5,1.04)},anchor=south,legend columns=3,draw=none},enlarge x limits=0.22,
-  nodes near coords,nodes near coords style={font=\scriptsize}]
-\addplot[fill=gray!45,draw=none] coordinates {(Rhyme letter followed,37.2)(Rhyme check passes,36.3)(Strictly valid,5.2)};
-\addplot[fill=blue!40!black!60,draw=none] coordinates {(Rhyme letter followed,35.9)(Rhyme check passes,37.5)(Strictly valid,5.3)};
-\addplot[fill=teal,draw=none] coordinates {(Rhyme letter followed,81.6)(Rhyme check passes,43.1)(Strictly valid,6.5)};
+\begin{axis}[ybar,width=\columnwidth,height=5.8cm,bar width=7pt,ymin=0,ymax=100,
+  symbolic x coords={Letter followed,Rhyme check,Strictly valid},xtick=data,ylabel={poems (\%)},
+  legend style={at={(0.98,0.97)},anchor=north east,font=\scriptsize,legend columns=1,draw=none},enlarge x limits=0.2,
+  nodes near coords,nodes near coords style={font=\tiny,rotate=90,anchor=west}]
+\addplot[fill=gray!45,draw=none] coordinates {(Letter followed,37.2)(Rhyme check,36.3)(Strictly valid,5.2)};
+\addplot[fill=blue!40!black!60,draw=none] coordinates {(Letter followed,35.9)(Rhyme check,37.5)(Strictly valid,5.3)};
+\addplot[fill=teal,draw=none] coordinates {(Letter followed,81.6)(Rhyme check,43.1)(Strictly valid,6.5)};
 \legend{Released adapter,Our re-training,Rhyme-letter model}
 \end{axis}
 \end{tikzpicture}
 \caption{Rhyme-letter training on all 3,481 test prompts. The rhyme letter is followed far more often; the rhyme check and strict validity improve only a little.}
 \label{fig:m5}
-\end{figure*}
+\end{figure}
