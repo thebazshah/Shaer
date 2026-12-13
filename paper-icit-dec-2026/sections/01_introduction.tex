@@ -7,6 +7,26 @@ Classical Arabic poetry follows strict rules: every line (\emph{bayt}) must fit 
 \label{sec:background}
 Classical Arabic prosody (\emph{\textquotesingle ilm al-\textquotesingle ar\=u\d{d}}) is the set of rules for verse rhythm that al-Khal\={\i}l ibn A\d{h}mad wrote down and that are still taught today~\cite{frolov2000classical}. A poem is a list of \emph{bayts}, and each bayt has two halves called \emph{hemistichs}. Prosody ignores meaning and looks only at how a line is pronounced. Each pronounced letter is either \emph{moving} (it carries a short vowel) or \emph{resting} (it carries none), so a hemistich can be written as a string of \texttt{1}s and \texttt{0}s. Short groups of these symbols combine into eight \emph{feet}, for example fa\textquotesingle\=ulun (\texttt{11010}) and maf\=a\textquotesingle\={\i}lun (\texttt{1101010}), and a \emph{meter} is a fixed sequence of feet. Al-\d{T}aw\={\i}l, the most common meter in our corpus, repeats ``fa\textquotesingle\=ulun maf\=a\textquotesingle\={\i}lun'' twice in each hemistich. Because the rules work on sound and not on spelling, written text must first be converted to its spoken form (for example, a doubled consonant counts twice).
 
+\begin{table}[t]
+\centering
+\caption{Scansion of one human bayt in al-\d{T}aw\={\i}l, as produced by our verifier. Both hemistichs
+match the meter once the permitted change \emph{qab\d{d}} is applied to some feet.}
+\label{tab:scan-example}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\d{S}adr & \ar{وَلاحَت لَنا أَبياتُ آلِ مُحَرِّقٍ} \\
+Pattern & \texttt{11010 | 1101010 | 1101 | 110110} \\
+Feet & fa\textquotesingle\=ulun $|$ maf\=a\textquotesingle\={\i}lun $|$ fa\textquotesingle\=ulu (qab\d{d}) $|$ maf\=a\textquotesingle ilun (qab\d{d}) \\
+\midrule
+\textquotesingle Ajuz & \ar{بِها اللُؤمُ ثاوٍ لا يَروحُ وَلا يَغدو} \\
+Pattern & \texttt{11010 | 110110 | 1101 | 1101010} \\
+Feet & fa\textquotesingle\=ulun $|$ maf\=a\textquotesingle ilun (qab\d{d}) $|$ fa\textquotesingle\=ulu (qab\d{d}) $|$ maf\=a\textquotesingle\={\i}lun \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 Real poems rarely match the ideal pattern exactly, so the rules allow small, named changes. A \emph{zi\d{h}\=af} changes a foot anywhere in the line, and an \emph{\textquotesingle illa} changes the last foot of a hemistich and must then be kept in every bayt. The last foot of the first hemistich is called the \emph{\textquotesingle ar\=u\d{d}} and that of the second the \emph{\d{d}arb}; each meter permits only certain pairs of the two. A meter can also appear in a shortened \emph{form}, such as the \emph{majz\=u\textquotesingle} form with one foot fewer per hemistich. Shaer's 21 labels are combinations of 13 base meters and such forms. Rhyme is equally strict: every bayt must end on the same rhyme letter (the \emph{raw\={\i}}) with the same vowel, and two optional features, a long vowel before the raw\={\i} (\emph{ridf}) and an alif two letters before it (\emph{ta\textquotesingle\={\i}s}), must appear in every bayt or in none.
 
 These rules are precise enough to be checked by a program, which is the basis of our verifier. We call a poem \textbf{strictly valid} when every bayt is in the requested meter and form with a permitted \textquotesingle ar\=u\d{d}/\d{d}arb pair, the \textquotesingle ar\=u\d{d} and \d{d}arb forms stay consistent through the poem, the rhyme check passes, and the poem has exactly the requested number of hemistichs. We also report \textbf{valid ignoring length} and the share of \textbf{bayts on meter}.
