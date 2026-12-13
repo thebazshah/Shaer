@@ -1,0 +1,6 @@
+# latexmk -pdf mode 4 = LuaLaTeX (needed for the Arabic text with HarfBuzz); BibTeX runs automatically.
+$pdf_mode = 4;
+$lualatex = 'lualatex -interaction=nonstopmode -file-line-error %O %S';
+$xelatex  = 'xelatex -interaction=nonstopmode -file-line-error %O %S';
+$bibtex_use = 2;      # run BibTeX when needed and keep the .bbl when cleaning
+$max_repeat = 6;

@@ -137,7 +137,7 @@ length is correct by construction.
 \label{alg:search}
 \end{figure}
 
-\paragraph{The fair comparison: best-of-$N$.} Search spends extra generation, so it must be compared with something that spends
+\paragraph{The fair comparison: best-of-\texorpdfstring{$N$}{N}.} Search spends extra generation, so it must be compared with something that spends
 the same. \emph{Best-of-$N$} samples $N$ whole poems and keeps the first strictly valid one, otherwise the one with the
 fewest defects. We measure the budget as the number of generated tokens per prompt, rejected candidates included, and
 compare the search with the best-of-$N$ whose budget is at least as large. We call a single sample \textbf{I0}, best-of-$N$

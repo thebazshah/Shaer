@@ -1,14 +1,23 @@
-% !TeX program = xelatex
-% Verifying the Verse -- research paper (single column, plain language).
-% Build: latexmk -lualatex main.tex      (LuaLaTeX is needed for the Arabic text; see README.md)
+% !TeX program = lualatex
+% !BIB program = bibtex
+% Verifying the Verse -- research paper for ICIT (IEEEtran).
+% Build: latexmk main.tex   (latexmkrc selects LuaLaTeX and runs BibTeX and as many passes as needed; see README.md)
+% The preamble also works with XeLaTeX: latexmk -xelatex main.tex
 \documentclass[10pt,journal,a4paper]{IEEEtran}
 
 % ------------------------------------------------------------------ fonts, languages, page
+\usepackage{iftex}
 \usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
-\usepackage[english,bidi=basic]{babel}
-\babelprovide[import]{arabic}
-\babelfont[arabic]{rm}[Renderer=HarfBuzz,Scale=1.05]{Amiri}
+\ifLuaTeX
+  \usepackage[english,bidi=basic]{babel}
+  \babelprovide[import]{arabic}
+  \babelfont[arabic]{rm}[Renderer=HarfBuzz,Scale=1.05]{Amiri}
+\else
+  \usepackage[english,bidi=default]{babel}
+  \babelprovide[import]{arabic}
+  \babelfont[arabic]{rm}[Scale=1.05]{Amiri}
+\fi
 \usepackage{microtype}
 
 % ------------------------------------------------------------------ packages
