@@ -9,7 +9,7 @@ gold set (planned) would give true precision and recall, and a list of cases whe
 12\% of human hemistichs we reject may be partly the verifier's fault (corpus errors are only one explanation), and damage such
 as a single missing letter is easy to miss (24\% rejected). The margin $\delta=1.5$ and the cost cap were tuned on our evaluation split.
 The labels \emph{letters mode} and \emph{binding mode} are our own, and the choice of letters mode as the main view affects the headline numbers (binding
-mode is stricter, Table~\ref{tab:robust}).
+mode is stricter and gives lower validity).
 
 \paragraph{2. The judge and the guide are the same program.} In the hemistich search the verifier selects lines and also scores them. We reduced this
 circularity with views it does not control (the BiLSTM, no-margin and binding-mode strict validity), but the BiLSTM is
