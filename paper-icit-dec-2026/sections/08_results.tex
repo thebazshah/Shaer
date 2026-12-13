@@ -1,11 +1,8 @@
-\section{Results}
+\section{Results and Discussion}
 \label{sec:results}
+\label{sec:discussion}
 
-All numbers come from the report files written by our pipeline. Intervals in brackets are 95\% bootstrap intervals over prompts, and ``points'' are percentage points.
-
-\subsection{Baseline check: the four reference runs}
-\label{sec:res-repro}
-Table~\ref{tab:repro} compares our four baseline runs with the published numbers.
+Intervals in brackets are 95\% bootstrap intervals over prompts. We first check that the baseline reproduces (Table~\ref{tab:repro}) and then answer each research question.
 
 \begin{table*}[t]
 \centering
@@ -28,15 +25,17 @@ Untuned model, our generation & 26.86 & 0.1435 & 42.32 & 0.7549 \\
 \end{tabular}
 \end{table*}
 
-Re-scoring the released poems gives every published number exactly, and the untuned model is within 0.4 points of the paper in base-meter accuracy, so the evaluation code and the BiLSTM behave as described. New poems from the released adapter and from our re-training reach only about 80\% base-meter accuracy, 15 points below the released poems, while their length metrics match the paper. Since the two agree with each other, the likely cause lies in generation (4-bit against bf16 precision, the inference engine, or the checkpoint) and we could not separate these. We treat the released poems as the main reference and our re-training as the baseline for the rhyme experiment.
+\subsection{Baseline check}
+\label{sec:res-repro}
+Re-scoring the released poems gives every published number exactly, so the evaluation code and the BiLSTM behave as described. New poems from the released adapter and from our re-training are about 15 points lower in base-meter accuracy, while their length metrics match. The two agree with each other, so the likely cause lies in generation (precision, inference engine or checkpoint), which we could not separate. We use the released poems as the main reference and our re-training as the baseline for \RQ{4}.
 
 \subsection{RQ1: Can the verifier be trusted?}
 \label{sec:res-m1}
-On 1,000 human poems of the evaluation split and 1,000 of the test split, the verifier accepts about 88\% of human hemistichs in their labelled meter and form. This is a \emph{lower bound} on its recall, because the corpus contains errors. It rejects 72\% of systematically damaged copies (a missing letter is the hardest damage to see, with 24\% rejected), flags every planted rhyme break, and judges none of the wrong-meter or mixed-rhyme control poems strictly valid (Table~\ref{tab:m3}). So the verifier is largely trustworthy, although it is not perfect and also rejects about 12\% of human hemistichs.
+Largely yes. The two control samples built from human poems are rejected: none of the wrong-meter poems and none of the mixed-rhyme poems is strictly valid (Table~\ref{tab:m3}), so the verifier can say no. It is also strict, since only 54.9\% of human poems pass. The human column, not 100\%, is therefore the right comparison, and some human lines are rejected because of corpus irregularities or verifier mistakes (Section~\ref{sec:limits}).
 
-\subsection{RQ2: How valid are the poems, and how much does the classifier overstate it?}
+\subsection{RQ2: How valid are the poems?}
 \label{sec:res-measure}
-Simple checks on the written text already show large gaps (Table~\ref{tab:m0}): the released poems often have the wrong length (15\% too long), only 44\% keep one rhyme letter against 95\% of human poems, and even by the BiLSTM only 52\% of the released-adapter poems have every bayt on the requested meter, against 94\% for human poems.
+Simple checks already show large gaps (Table~\ref{tab:m0}): many released poems have the wrong length, only 44\% keep one rhyme letter against 95\% of human poems, and by the BiLSTM only about half of the generated poems have every bayt on the requested meter. Strict re-scoring (Table~\ref{tab:m3}) is harsher: only \textbf{9.0\%} of the released poems are strictly valid against \textbf{54.9\%} of human poems, and our own generations reach about 5\%.
 
 \begin{table*}[t]
 \centering
@@ -59,9 +58,6 @@ Strict form: length, meter, rhyme (heuristic) & 90.1 & 40.4 & 26.2 & 25.5 \\
 \hline
 \end{tabular}
 \end{table*}
-
-Table~\ref{tab:m3} gives the verifier's verdict. Only \textbf{9.0\%} of the released poems are strictly valid, against \textbf{54.9\%} of human poems, and our own generations reach about 5\%. The human figure is not 100\% because the verifier is strict and corpus poems contain irregularities, so the human column is the right comparison. The classifier accepts 95.4\% of the released bayts, almost as many as for human poems (97.3\%), while the verifier accepts 53.8\% against 82.1\%. No setting of the verifier rescues the baselines: with no margin the released poems reach only 13.6\%.
-
 \begin{table*}[t]
 \centering
 \caption{Strict re-scoring, letters mode, margin 1.5 (per cent of poems, with 95\% intervals). Controls are built from human poems.}
@@ -82,7 +78,7 @@ Control: mixed rhyme & 0.0 [0.0, 0.0] & 38.8 & 0.3 & 100.0 & 1,487 \\
 \end{tabular}
 \end{table*}
 
-Validity also falls quickly with length (Fig.~\ref{fig:length}). A poem is strictly valid only if every bayt is, so released poems of 1--3 bayts are strictly valid in 17.5\% of cases but poems of 11--20 bayts in 0\%, while human poems fall much more slowly (70.5\% to 25.4\%). Rhyme is as weak as meter: only 38\% of the released poems pass the rhyme check, against 93\% of human poems.
+The classifier looks good because it only has to choose among sixteen meters: a line with a missing syllable still leans towards its intended meter, so a number from a tool built for \emph{classifying} cannot be read as a number for \emph{validity}. Validity also collapses with length (Fig.~\ref{fig:length}). A poem is strictly valid only if every bayt is, so a model that gets few bayts right fails almost every long poem, while human poems fall much more slowly.
 
 \begin{figure}[t]
 \centering
@@ -105,19 +101,17 @@ from hemistich search (Section~\ref{sec:res-search}). The search stays near 66\%
 
 \subsection{RQ3: Does verifier-guided search beat best-of-\texorpdfstring{$N$}{N}?}
 \label{sec:res-search}
-On the 3,481 test prompts the hemistich search makes \textbf{67.3\%} of the poems strictly valid with 325 generated tokens per prompt. Best-of-4 uses twice the tokens (646) and reaches 16.2\%, and a single sample 5.6\%. Matched on compute, the search gains 51.2 points over best-of-4 [49.3, 53.0]. Every search poem has exactly the requested length, and the independent BiLSTM agrees that the lines are better (94.1\% of bayts on target against 87.4\% for best-of-4). The search is not cheaper in time, because the model must re-read the poem after each rejected hemistich: it takes 11.9 GPU seconds per prompt against 9.1 for best-of-4. It is also flat across length (63.5\% to 70.0\%, Fig.~\ref{fig:length}), because fixing a poem line by line avoids the compounding that makes whole-poem sampling fail. About one poem in three still contains a hemistich that nothing could fix within eight tries, which sets the ceiling near 66\%. Diversity and copying are the same as with sampling.
-
-Strict validity does not tell whether a poem is good, so a language model judged the search poems, the released Shaer poems and the human poems on 13 criteria (Table~\ref{tab:judge}). Human poems are far better than both machine systems (overall 3.32 against 1.63 for both), and both machine systems sit near the floor of the strict scale. The search does not change content quality: the overall score is the same, and fluency, coherence, poeticness and diction are almost the same. It scores higher on rhyme (3.47 against 2.94), meter (2.82 against 2.58) and length, and slightly lower on description adherence (3.00 against 3.20) and progression (2.90 against 3.04). The judge sees form far less clearly than the verifier, so we rely on it for content only.
+Yes. At the same generation budget the hemistich search makes \textbf{67.3\%} of the poems strictly valid, against 16.2\% for best-of-4, and it stays flat across lengths (Fig.~\ref{fig:length}). It breaks the compounding of errors by repairing one hemistich at a time, so every search poem also has the requested length. The cost is that about one poem in three still contains a hemistich that nothing could fix within eight tries, which sets the ceiling near 66\%. A language-model judge shows that this gain does not cost content quality (Table~\ref{tab:judge}): the overall score is the same as for the released poems (1.63), rhyme and meter are rated higher, and topic adherence and progression slightly lower. Human poems are far better (3.32), and both machine systems sit near the floor of the strict scale, so a valid poem can still be a poor poem. The judge sees form less clearly than the verifier, so we rely on it for content only.
 
 \begin{table}[t]
 \centering
-\caption{Quality scored by a language-model judge (Gemini), 398 prompts, one poem and 13 criteria per call; mean score on a 1 to 5 scale. The judge's prompt is strict, so a 5 is rare.}
+\caption{Mean quality scores (1 to 5) from a language-model judge, 398 prompts and 13 criteria; released = released Shaer poems, search = hemistich search. The judge's prompt is strict, so a 5 is rare.}
 \label{tab:judge}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l r r r@{}}
 \hline
-Criterion & Human poems & Released Shaer poems & Search poems \\
+Criterion & Human & Released & Search \\
 \hline
 Description adherence & 4.60 & 3.20 & 3.00 \\
 Meaning & 3.46 & 1.87 & 1.80 \\
@@ -140,7 +134,7 @@ Length & 5.00 & 4.77 & 5.00 \\
 
 \subsection{RQ4: Does a rhyme letter in the prompt help?}
 \label{sec:res-rhyme}
-Fig.~\ref{fig:m5} compares the rhyme-letter model with the baselines on all 3,481 test prompts. With the rhyme letter in the prompt, 81.6\% of poems end on the requested letter, against 35.9\% for the re-trained model ($+$45.7 points [43.9, 47.7]), and the rhyme check passes more often (43.1\% against 37.5\%). Overall validity moves only a little: strict validity rises from 5.3\% to 6.5\% ($+$1.2 points [0.2, 2.3]). Two samples of the same weights differ by one to two points, so this gain should be read as small. Meter is the part the rhyme line cannot fix.
+For the rhyme, yes; for overall validity, only a little (Fig.~\ref{fig:m5}). With the rhyme letter in the prompt, 81.6\% of poems end on the requested letter, against 35.9\% for the re-trained model, and the rhyme check passes more often (43.1\% against 37.5\%). Strict validity rises only from 5.3\% to 6.5\%, a difference of the size of sampling noise between two runs. The reason is that the letter gives the model \emph{information it did not have}, whereas meter is a \emph{skill}: the model already knows the target meter and still keeps it for only a few lines. The search does not teach that skill but works around it by rejecting bad lines, which suggests combining the two.
 
 \begin{figure}[t]
 \centering
@@ -158,3 +152,21 @@ Fig.~\ref{fig:m5} compares the rhyme-letter model with the baselines on all 3,48
 \caption{Rhyme-letter training on all 3,481 test prompts. The rhyme letter is followed far more often; the rhyme check and strict validity improve only a little.}
 \label{fig:m5}
 \end{figure}
+
+\subsection{Summary}
+Table~\ref{tab:answers} summarises the answers. These results do not show that the search poems are better \emph{poetry}: strict validity is necessary for a classical poem, not sufficient, and the judge is one model that has not been compared with human readers. They also come from one trained model and one sample per prompt.
+
+\begin{table}[t]
+\centering
+\caption{The research questions and what we found.}
+\label{tab:answers}
+\small
+\begin{tabularx}{\columnwidth}{@{}l X@{}}
+\hline
+RQ1 & The verifier rejects both control samples; it can say no. \\
+RQ2 & Only 9.0\% of released poems are strictly valid, against 54.9\% of human poems. \\
+RQ3 & Search: 67.3\% against 16.2\% for best-of-4; judged quality is unchanged. \\
+RQ4 & The rhyme is followed (82\% against 36\%); validity rises only 5.3\% to 6.5\%. \\
+\hline
+\end{tabularx}
+\end{table}
